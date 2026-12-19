@@ -223,6 +223,8 @@ footer .brand{justify-content:center;font-size:17px;color:var(--ink)}
 <button type="button" class="chip" data-category="护肤" aria-pressed="false">护肤</button>
 <button type="button" class="chip" data-category="美妆个护" aria-pressed="false">美妆个护</button>
 <button type="button" class="chip" data-category="" aria-pressed="false">还没想好</button></div></div>
+<div class="field"><label for="city">你在哪个城市</label>
+<input type="text" id="city" maxlength="20" placeholder="比如：郑州 / 杭州" autocomplete="address-level2" /></div>
 <div class="field"><label for="resource">你的情况（可选）</label>
 <input type="text" id="resource" maxlength="40" placeholder="比如：有门店 / 有抖音账号 / 刚起步没经验" /></div>
 <div class="preview"><small>咨询文案预览</small><span id="previewText"></span></div>
@@ -251,11 +253,13 @@ var state={identity:"经销商",category:"彩妆"};
 var idChips=[].slice.call(document.querySelectorAll("#identityChips .chip"));
 var catChips=[].slice.call(document.querySelectorAll("#categoryChips .chip"));
 var res=document.getElementById("resource");
+var city=document.getElementById("city");
 var preview=document.getElementById("previewText"),msg=document.getElementById("copyMsg");
 function buildText(){
 var who=state.identity==="年轻人"?"我想做轻创业":(state.identity==="商家"?"我是商家":"我是经销商");
 var t="你好，"+who;
-t+=state.category?"，想做美妆，方向是"+state.category:"，想做美妆，方向还没想好，想先了解一下";
+var c=city.value.trim();if(c)t+="，我来自"+c;
+t+=state.category?"，方向是"+state.category:"，方向还没想好，想先了解一下";
 var r=res.value.trim();if(r)t+="。我的情况："+r;
 return t+"。想聊聊美妆货源和合作方式，方便吗？";}
 function render(){
@@ -268,7 +272,8 @@ idChips.forEach(function(c){c.addEventListener("click",function(){choose(c.datas
 catChips.forEach(function(c){c.addEventListener("click",function(){state.category=c.dataset.category;render();});});
 document.querySelectorAll(".way [data-identity]").forEach(function(b){
 b.addEventListener("click",function(){choose(b.dataset.identity,true);});});
-res.addEventListener("input",render);render();
+res.addEventListener("input",render);
+city.addEventListener("input",render);render();
 document.getElementById("copyBtn").addEventListener("click",function(){
 var text=buildText();
 function done(ok){msg.textContent=ok?"已复制！扫码加微信，粘贴发送就可以啦。":"复制没成功，长按上面的文案手动复制一下。";}
