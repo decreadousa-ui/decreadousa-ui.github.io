@@ -322,23 +322,23 @@ function drawLayer(L){if(L)ctx.drawImage(L.cv,L.ox,L.oy,L.w,L.h)}
 
 /* ================= audio (synthesized) ================= */
 var AudioSys={
-  ctx:null,master:null,noiseBuf:null,voices:0,MAXV:16,
+  ctx:null,master:null,noiseBuf:null,voices:0,MAXV:12,
   rustleGain:null,rustleFilter:null,gooGain:null,gooFilter:null,
   init:function(){
     if(this.ctx){if(this.ctx.state==="suspended")this.ctx.resume();return}
     var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     this.ctx=new AC();
     var comp=this.ctx.createDynamicsCompressor();
-    comp.threshold.value=-17;comp.ratio.value=6;comp.knee.value=18;
+    comp.threshold.value=-14;comp.ratio.value=4;comp.knee.value=18;
     comp.attack.value=0.002;comp.release.value=0.14;
     comp.connect(this.ctx.destination);
     /* bright enough for crisp shell ticks, rolled off before harshness */
     var lp=this.ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=9200;lp.Q.value=0.3;
     lp.connect(comp);
     /* highpass kills any low thump: only fine crackle + bag rustle remain */
-    var hp=this.ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=210;hp.Q.value=0.5;
+    var hp=this.ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=260;hp.Q.value=0.5;
     hp.connect(lp);
-    this.master=this.ctx.createGain();this.master.gain.value=0.85;this.master.connect(hp);
+    this.master=this.ctx.createGain();this.master.gain.value=1.35;this.master.connect(hp);
     var len=this.ctx.sampleRate*1.2,buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate),d=buf.getChannelData(0);
     for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
     this.noiseBuf=buf;
@@ -364,11 +364,14 @@ var AudioSys={
   },
   setBeds:function(rustle,goo){
     if(!this.ctx||!this.rustleGain)return;
+    var nowMs=performance.now();
+    if(rustle>0&&this._bedT&&nowMs-this._bedT<55)return;
+    this._bedT=nowMs;
     var t=this.ctx.currentTime;
     /* random wobble keeps the beds from sounding like steady hiss */
     var rw=rustle*(0.72+Math.random()*0.55);
     var gw=goo*(0.65+Math.random()*0.7);
-    this.rustleGain.gain.setTargetAtTime(clamp(rw,0,1)*0.085,t,0.045);
+    this.rustleGain.gain.setTargetAtTime(clamp(rw,0,1)*0.13,t,0.045);
     this.rustleFilter.frequency.setTargetAtTime(1100+rustle*2100+Math.random()*500,t,0.06);
     this.rustleSrc.playbackRate.setTargetAtTime(0.85+rustle*0.5,t,0.08);
     this.gooGain.gain.setTargetAtTime(0,t,0.05);   /* no low wet rumble bed */
@@ -406,15 +409,15 @@ var AudioSys={
   },
   /* plastic bag: bright little crinkles over the continuous bed */
   crinkle:function(p){
-    var n=2+Math.floor(p*3),self=this;
+    var n=2+Math.floor(p*2),self=this;
     for(var i=0;i<n;i++)(function(delay){
       setTimeout(function(){
-        self.noise(rand(0.025,0.055),"bandpass",rand(1600,3600),0.9,0.02+0.045*p,rand(900,1600));
+        self.noise(rand(0.025,0.055),"bandpass",rand(1600,3600),0.9,0.035+0.075*p,rand(900,1600));
       },delay);
     })(i*rand(18,46));
   },
   dragCrinkle:function(p){
-    this.noise(rand(0.03,0.06),"bandpass",rand(1500,3300),0.8,0.016+0.04*p,rand(800,1500));
+    this.noise(rand(0.03,0.06),"bandpass",rand(1500,3300),0.8,0.03+0.07*p,rand(800,1500));
   },
   /* one micro-fracture tick, like a sugar shell / chip giving way:
      short bandpass pulse, random pitch 2-6 kHz (lower for chocolate) */
@@ -426,40 +429,40 @@ var AudioSys={
     else{lo=1700;hi=4600}
     var f=lo*Math.pow(hi/lo,Math.random());
     this.noise(rand(0.02,0.06),"bandpass",f,rand(2.2,4.5),
-      (0.028+0.085*p)*rand(0.55,1.25),f*rand(0.45,0.7));
+      (0.05+0.14*p)*rand(0.55,1.25),f*rand(0.45,0.7));
   },
   /* a big piece breaks: one loud snap plus a spray of micro ticks */
   crack:function(p,kind){
     var base=kind==="choco"?1500:(kind==="crisp"?2600:1900);
-    this.noise(rand(0.04,0.07),"bandpass",base*rand(0.9,1.3),1.4,0.13+0.20*p,base*0.45);
-    this.noise(0.035,"highpass",3200,0.7,0.05+0.09*p);
-    var n=3+Math.round(p*5),self=this;
+    this.noise(rand(0.04,0.07),"bandpass",base*rand(0.9,1.3),1.4,0.22+0.30*p,base*0.45);
+    this.noise(0.035,"highpass",3200,0.7,0.09+0.14*p);
+    var n=2+Math.round(p*4),self=this;
     for(var i=0;i<n;i++)(function(delay){
       setTimeout(function(){self.microCrack(p*rand(0.7,1.1),kind)},delay);
     })(rand(8,90));
   },
   crackle:function(p,hard,kind){
     /* dense cluster of micro-fractures as pieces give way */
-    var n=2+Math.round(p*6),self=this;
+    var n=2+Math.round(p*4),self=this;
     for(var i=0;i<n;i++)(function(delay){
       setTimeout(function(){self.microCrack(p*rand(0.6,1.15),kind)},delay);
     })(i*rand(10,34));
   },
   /* filling: bright moist ticks only, no low thump underneath */
   squish:function(p,kind){
-    this.noise(rand(0.07,0.11),"bandpass",rand(950,1500),1.0,0.020+0.045*p,rand(600,850));
-    this.noise(rand(0.03,0.05),"bandpass",rand(2100,3400),1.6,0.010+0.026*p,1400);
+    this.noise(rand(0.07,0.11),"bandpass",rand(950,1500),1.0,0.034+0.075*p,rand(600,850));
+    this.noise(rand(0.03,0.05),"bandpass",rand(2100,3400),1.6,0.018+0.045*p,1400);
     if(Math.random()<0.5)this.microCrack(p*0.6,kind);
   },
   squelch:function(p){
-    this.noise(rand(0.06,0.10),"bandpass",rand(850,1300),1.0,0.018+0.04*p,rand(550,780));
-    this.noise(rand(0.025,0.045),"bandpass",rand(1900,3100),1.6,0.008+0.022*p,1250);
+    this.noise(rand(0.06,0.10),"bandpass",rand(850,1300),1.0,0.03+0.068*p,rand(550,780));
+    this.noise(rand(0.025,0.045),"bandpass",rand(1900,3100),1.6,0.015+0.038*p,1250);
   },
   stretch:function(p){
-    this.noise(0.16,"bandpass",rand(1300,1700),1.2,0.008+0.018*p,rand(2100,2600));
+    this.noise(0.16,"bandpass",rand(1300,1700),1.2,0.014+0.03*p,rand(2100,2600));
   },
   pop:function(p){
-    this.noise(rand(0.03,0.05),"bandpass",rand(1900,2700),2.0,0.020+0.042*p,1200);
+    this.noise(rand(0.03,0.05),"bandpass",rand(1900,2700),2.0,0.034+0.07*p,1200);
     this.dragCrinkle(p*0.55);
   },
   burst:function(){
@@ -496,7 +499,7 @@ var jelly={sx:1,sy:1,vx:0,vy:0,rot:0,vrot:0,breathe:0};
    inside follows the same field, and on release the outline springs
    back with an elastic wobble. bagDents are the fingertip dents. */
 var bagDents=[];
-var BMX=15,BMY=11,bagMesh=[],bagEnergy=0;
+var BMX=11,BMY=8,bagMesh=[],bagEnergy=0;
 var warpTmp={x:0,y:0},warpTmp2={x:0,y:0};
 var pressGlow=0,time=0,vibeOn=true;
 /* deformation mesh: plastic offset = permanent dent, elastic = jelly wobble */
@@ -512,7 +515,7 @@ var lastCrackSnd=0,lastSquishSnd=0,lastStretchSnd=0,lastCrinkleSnd=0,lastVibe=0;
 var crackSndAcc=0,vibeAcc=0;
 
 function layout(){
-  DPR=Math.min(1.5,window.devicePixelRatio||1);
+  DPR=Math.min(1.25,window.devicePixelRatio||1);
   W=window.innerWidth;H=window.innerHeight;
   canvas.width=W*DPR;canvas.height=H*DPR;
   canvas.style.width=W+"px";canvas.style.height=H+"px";
@@ -569,8 +572,8 @@ function capPlastic(v){
 
 /* ================= textures (filling under shell) ================= */
 function buildTextures(){
-  texW=Math.round(clamp(bag.w*1.4,448,640));
-  texH=Math.round(clamp(texW*(food.ry/food.rx),400,640));
+  texW=Math.round(clamp(bag.w*1.25,400,512));
+  texH=Math.round(clamp(texW*(food.ry/food.rx),360,512));
   var rxT=texW/(2*TX),ryT=texH/(2*TY),cx=texW/2,cy=texH/2,i;
   fillCanvas=document.createElement("canvas");fillCanvas.width=texW;fillCanvas.height=texH;
   var fc=fillCanvas.getContext("2d");
@@ -749,7 +752,7 @@ function vibrate(pat){if(vibeOn&&navigator.vibrate)try{navigator.vibrate(pat)}ca
 function spawnCrumbs(x,y,n){
   for(var i=0;i<n;i++){
     var cr;
-    if(crumbs.length>=64){cr=crumbs[crumbRing%crumbs.length];crumbRing++}
+    if(crumbs.length>=40){cr=crumbs[crumbRing%crumbs.length];crumbRing++}
     else{cr={};crumbs.push(cr)}
     var a=Math.random()*6.283,sp=rand(30,190);
     cr.x=x;cr.y=y;cr.vx=Math.cos(a)*sp;cr.vy=Math.sin(a)*sp-rand(40,130);
@@ -760,7 +763,7 @@ function spawnCrumbs(x,y,n){
 }
 function spawnGoo(x,y,vx,vy){
   var p;
-  if(goo.length>=90){p=goo[gooRing%goo.length];gooRing++}
+  if(goo.length>=56){p=goo[gooRing%goo.length];gooRing++}
   else{p={};goo.push(p)}
   p.x=x;p.y=y;p.vx=(vx||0)*0.35+rand(-12,12);p.vy=(vy||0)*0.35+rand(-6,16);
   p.r=rand(5,9);p.maxR=rand(13,24);p.seed=Math.random()*6.28;p.ang=0;p.stretch=1;
@@ -768,7 +771,7 @@ function spawnGoo(x,y,vx,vy){
 function addDent(ux,uy,depth){
   var d={x:ux,y:uy,r:kindP().dentR,depth:depth};
   dents.push(d);
-  if(dents.length>26){
+  if(dents.length>18){
     /* drop the shallowest old pit */
     var mi=0;
     for(var i=1;i<dents.length-1;i++)if(dents[i].depth<dents[mi].depth)mi=i;
@@ -847,7 +850,7 @@ function crackShard(s,pressure,fx,fy){
     s.x=s.hx+dispTmp.x;s.y=s.hy+dispTmp.y;
     /* crack lines run out to the neighbours still holding on */
     s.neighbors.forEach(function(n){
-      if(n.state==="intact"&&(n.i===s.i||n.j===s.j)&&crackLines.length<90)
+      if(n.state==="intact"&&(n.i===s.i||n.j===s.j)&&crackLines.length<56)
         crackLines.push({x1:s.hx,y1:s.hy,x2:n.hx,y2:n.hy,a:1});
       /* stress wave: orthogonal neighbours take a hit a beat later */
       if(n.state==="intact"&&(n.i===s.i||n.j===s.j))
@@ -969,9 +972,9 @@ function applyTouch(dt){
     anyPress=true;
     var baseRate=item.kind==="crisp"?34:(item.kind==="choco"?23:(item.kind==="jelly"?10:9));
     var rate=baseRate*drive*(exposed0>0.7?0.45:1);
-    pt.crackAcc+=dt*Math.min(rate,58)*(0.55+Math.random()*0.9);
+    pt.crackAcc+=dt*Math.min(rate,44)*(0.55+Math.random()*0.9);
     var spawned=0;
-    while(pt.crackAcc>=1&&spawned<3){
+    while(pt.crackAcc>=1&&spawned<2){
       pt.crackAcc-=1;spawned++;
       AudioSys.microCrack(clamp(pt.pressureVal*(0.55+speedNorm*0.7),0.15,1.25),item.kind);
     }
@@ -1175,29 +1178,29 @@ function step(dt){
     if(bd.active){
       /* pull from the landing point, anchor slipping past ~88px */
       var pdx=bd.tx-bd.ox,pdy=bd.ty-bd.oy,pmag=Math.hypot(pdx,pdy);
-      if(pmag>88){
-        var slip=(pmag-88)*Math.min(1,dt*6.5);
+      if(pmag>36){
+        var slip=(pmag-36)*Math.min(1,dt*11);
         bd.ox+=pdx/pmag*slip;bd.oy+=pdy/pmag*slip;
         pdx=bd.tx-bd.ox;pdy=bd.ty-bd.oy;pmag=Math.hypot(pdx,pdy);
       }
-      if(pmag>108){pdx*=108/pmag;pdy*=108/pmag}
+      if(pmag>44){pdx*=44/pmag;pdy*=44/pmag}
       bd.pullx=pdx;bd.pully=pdy;
       /* film stretch: centre chases the finger with elastic lag */
-      bd.vx+=((bd.tx-bd.x)*210-bd.vx*23)*dt;
-      bd.vy+=((bd.ty-bd.y)*210-bd.vy*23)*dt;
+      bd.vx+=((bd.tx-bd.x)*540-bd.vx*44)*dt;
+      bd.vy+=((bd.ty-bd.y)*540-bd.vy*44)*dt;
       bd.x+=bd.vx*dt;bd.y+=bd.vy*dt;
-      bd.dv+=((bd.tdepth-bd.depth)*170-bd.dv*21)*dt;
+      bd.dv+=((bd.tdepth-bd.depth)*440-bd.dv*41)*dt;
       bd.depth+=bd.dv*dt;
     }else{
       /* elastic recovery: depth rebounds past flat, then settles */
-      bd.dv+=((-bd.depth)*135-bd.dv*8.5)*dt;
+      bd.dv+=((-bd.depth)*480-bd.dv*40)*dt;
       bd.depth+=bd.dv*dt;
       bd.x+=bd.vx*dt;bd.y+=bd.vy*dt;
-      var bdecay=Math.pow(0.015,dt);
+      var bdecay=Math.pow(0.001,dt);
       bd.vx*=bdecay;bd.vy*=bdecay;bd.velx*=bdecay;bd.vely*=bdecay;
-      if(Math.abs(bd.depth)<0.014&&Math.abs(bd.dv)<0.06){bagDents.splice(bdi,1);continue}
+      if(Math.abs(bd.depth)<0.03&&Math.abs(bd.dv)<0.18){bagDents.splice(bdi,1);continue}
     }
-    bd.depth=clamp(bd.depth,-0.28,1.28);
+    bd.depth=clamp(bd.depth,-0.06,1.1);
   }
   updateBagMesh(dt);
   /* shell pieces: flap -> lift -> fall -> settle in the bag bottom */
@@ -1282,8 +1285,8 @@ function tugBagMesh(){
   /* a fresh bag settles: corners and sides wobble into place */
   for(var i=0;i<bagMesh.length;i++){
     var v=bagMesh[i],edge=Math.max(Math.abs(v.nx),Math.abs(v.ny));
-    v.vx+=Math.sin(v.ny*2.3+0.6)*22*edge;
-    v.vy+=Math.cos(v.nx*2.1)*16*edge;
+    v.vx+=Math.sin(v.ny*2.3+0.6)*5*edge;
+    v.vy+=Math.cos(v.nx*2.1)*4*edge;
   }
   bagEnergy=1;wake();
 }
@@ -1300,27 +1303,27 @@ function updateBagMesh(dt){
   if(!bagMesh.length)return;
   var active=[];
   for(var di=0;di<bagDents.length;di++)if(bagDents[di].active)active.push(bagDents[di]);
-  if(!active.length&&bagEnergy<0.35){
+  if(!active.length&&bagEnergy<0.6){
     if(bagEnergy!==0){buildBagMesh()}
     return;
   }
-  var R=bag.w*0.38,sub=2,h=dt/sub,step,i,j,v;
+  var R=bag.w*0.30,sub=2,h=dt/sub,step,i,j,v;
   for(step=0;step<sub;step++){
     for(i=0;i<bagMesh.length;i++){
       v=bagMesh[i];
-      v.fx=(v.hx-v.x)*74;v.fy=(v.hy-v.y)*74;
+      v.fx=(v.hx-v.x)*360;v.fy=(v.hy-v.y)*360;
     }
     /* neighbour springs carry a local pull out to edges and corners */
     for(j=0;j<BMY;j++)for(i=0;i<BMX;i++){
       v=bagMesh[j*BMX+i];
       if(i<BMX-1){
         var r=bagMesh[j*BMX+i+1];
-        var ex=((r.x-v.x)-(r.hx-v.hx))*250,ey=((r.y-v.y)-(r.hy-v.hy))*250;
+        var ex=((r.x-v.x)-(r.hx-v.hx))*950,ey=((r.y-v.y)-(r.hy-v.hy))*950;
         v.fx+=ex;v.fy+=ey;r.fx-=ex;r.fy-=ey;
       }
       if(j<BMY-1){
         var dn=bagMesh[(j+1)*BMX+i];
-        var ex2=((dn.x-v.x)-(dn.hx-v.hx))*250,ey2=((dn.y-v.y)-(dn.hy-v.hy))*250;
+        var ex2=((dn.x-v.x)-(dn.hx-v.hx))*950,ey2=((dn.y-v.y)-(dn.hy-v.hy))*950;
         v.fx+=ex2;v.fy+=ey2;dn.fx-=ex2;dn.fy-=ey2;
       }
     }
@@ -1334,20 +1337,20 @@ function updateBagMesh(dt){
         var edge=Math.max(Math.abs(v.nx),Math.abs(v.ny));
         /* desired displacement: drag pull near the finger, film
            gathering into the dent, sides bulging out under pressure */
-        var desx=d.pullx*0.52*g-dx*0.055*d.depth*g+v.nx*13*d.depth*edge*edge;
-        var desy=d.pully*0.52*g-dy*0.055*d.depth*g+v.ny*10*d.depth*edge*edge;
-        var k=270*(0.22+0.78*g)*press;
+        var desx=d.pullx*0.30*g-dx*0.022*d.depth*g+v.nx*4.5*d.depth*edge*edge;
+        var desy=d.pully*0.30*g-dy*0.022*d.depth*g+v.ny*3.5*d.depth*edge*edge;
+        var k=640*(0.22+0.78*g)*press;
         v.fx+=(desx-(v.x-v.hx))*k;
         v.fy+=(desy-(v.y-v.hy))*k;
       }
     }
-    var dampF=Math.exp(-(active.length?3.4:2.55)*h);
+    var dampF=Math.exp(-(active.length?9.5:11)*h);
     for(i=0;i<bagMesh.length;i++){
       v=bagMesh[i];
       v.vx=(v.vx+v.fx*h)*dampF;v.vy=(v.vy+v.fy*h)*dampF;
       v.x+=v.vx*h;v.y+=v.vy*h;
       var ddx=v.x-v.hx,ddy=v.y-v.hy,dm=Math.hypot(ddx,ddy);
-      if(dm>66){v.x=v.hx+ddx/dm*66;v.y=v.hy+ddy/dm*66}
+      if(dm>22){v.x=v.hx+ddx/dm*22;v.y=v.hy+ddy/dm*22}
     }
   }
   bagEnergy=0;
@@ -2536,7 +2539,7 @@ function drawFood(){
     posFlat[k+1]=food.y+(v.hy+v.py+v.ey)*food.ry;
     /* food inside is carried by the stretching bag film */
     sampleBagDisp(posFlat[k],posFlat[k+1],warpTmp);
-    posFlat[k]+=warpTmp.x*0.55;posFlat[k+1]+=warpTmp.y*0.55;
+    posFlat[k]+=warpTmp.x*0.35;posFlat[k+1]+=warpTmp.y*0.35;
   }
   for(var t=0;t<triList.length;t+=3){
     var a2=triList[t]*2,b2=triList[t+1]*2,c2=triList[t+2]*2;
@@ -2575,7 +2578,7 @@ function drawFood(){
     sampleDispInto(ux,uy,dispTmp);
     var cx=food.x+(ux+dispTmp.x*0.55)*food.rx;
     var cy=food.y+(uy+dispTmp.y*0.55)*food.ry;
-    sampleBagDisp(cx,cy,warpTmp);cx+=warpTmp.x*0.55;cy+=warpTmp.y*0.55;
+    sampleBagDisp(cx,cy,warpTmp);cx+=warpTmp.x*0.35;cy+=warpTmp.y*0.35;
     var half=rUnit*food.rx*1.28*128/120;
     ctx.save();
     ctx.translate(cx,cy);ctx.scale(1,food.ry/food.rx);
@@ -2600,8 +2603,8 @@ function drawFood(){
     sampleDispInto(L.x2,L.y2,dispTmp2);
     var p1x=food.x+(L.x1+dispTmp.x)*food.rx,p1y=food.y+(L.y1+dispTmp.y)*food.ry;
     var p2x=food.x+(L.x2+dispTmp2.x)*food.rx,p2y=food.y+(L.y2+dispTmp2.y)*food.ry;
-    sampleBagDisp(p1x,p1y,warpTmp);p1x+=warpTmp.x*0.55;p1y+=warpTmp.y*0.55;
-    sampleBagDisp(p2x,p2y,warpTmp);p2x+=warpTmp.x*0.55;p2y+=warpTmp.y*0.55;
+    sampleBagDisp(p1x,p1y,warpTmp);p1x+=warpTmp.x*0.35;p1y+=warpTmp.y*0.35;
+    sampleBagDisp(p2x,p2y,warpTmp);p2x+=warpTmp.x*0.35;p2y+=warpTmp.y*0.35;
     var mx=(p1x+p2x)/2+Math.sin(L.x1*40+L.y2*31)*6;
     var my=(p1y+p2y)/2+Math.cos(L.y1*37+L.x2*29)*6;
     ctx.strokeStyle="rgba(255,252,244,"+(0.34*L.a)+")";ctx.lineWidth=1.5;
@@ -2611,13 +2614,13 @@ function drawFood(){
   }
   for(i=0;i<goo.length;i++){
     sampleBagDisp(goo[i].x,goo[i].y,warpTmp);
-    goo[i].wx=goo[i].x+warpTmp.x*0.68;goo[i].wy=goo[i].y+warpTmp.y*0.68;
+    goo[i].wx=goo[i].x+warpTmp.x*0.45;goo[i].wy=goo[i].y+warpTmp.y*0.45;
   }
   /* viscous strands stretch between nearby filling smears */
   ctx.lineCap="round";
   for(i=0;i<goo.length;i++){
     var ga2=goo[i];
-    for(var gj=i+1;gj<Math.min(goo.length,i+11);gj++){
+    for(var gj=i+1;gj<Math.min(goo.length,i+7);gj++){
       var gb2=goo[gj];
       var gdx=gb2.wx-ga2.wx,gdy=gb2.wy-ga2.wy,gdist=Math.hypot(gdx,gdy);
       var gmax=(ga2.r+gb2.r)*2.6;
@@ -2650,7 +2653,7 @@ function drawFood(){
     var s=shards[i];
     if(s.state==="intact")continue;
     var spx=food.x+s.x*food.rx,spy=food.y+s.y*food.ry;
-    sampleBagDisp(spx,spy,warpTmp);spx+=warpTmp.x*0.6;spy+=warpTmp.y*0.6;
+    sampleBagDisp(spx,spy,warpTmp);spx+=warpTmp.x*0.4;spy+=warpTmp.y*0.4;
     var size=food.rx*0.115;
     var liftH=s.state==="fall"?clamp((1.05-s.y)*0.5,0.15,0.8):s.tilt*0.5;
     ctx.fillStyle="rgba(70,40,16,"+(0.13+liftH*0.16)+")";
@@ -2675,7 +2678,7 @@ function drawFood(){
   for(i=0;i<crumbs.length;i++){
     var cr=crumbs[i];
     sampleBagDisp(cr.x,cr.y,warpTmp);
-    ctx.save();ctx.translate(cr.x+warpTmp.x*0.68,cr.y+warpTmp.y*0.68);ctx.rotate(cr.rot);
+    ctx.save();ctx.translate(cr.x+warpTmp.x*0.45,cr.y+warpTmp.y*0.45);ctx.rotate(cr.rot);
     ctx.fillStyle=cr.col;
     ctx.beginPath();
     ctx.moveTo(-cr.r,cr.r*0.6);ctx.lineTo(0,-cr.r);ctx.lineTo(cr.r,cr.r*0.4);ctx.lineTo(cr.r*0.3,cr.r);
@@ -2685,15 +2688,15 @@ function drawFood(){
     ctx.restore();
   }
 }
-function drawPile(){drawLayerWarped(pileLayer,7,5,0.72)}
-function drawBagBack(){drawLayerWarped(bagBackLayer,5,4,0.5)}
+function drawPile(){drawLayerWarped(pileLayer,5,4,0.45)}
+function drawBagBack(){drawLayerWarped(bagBackLayer,4,3,0.35)}
 /* Baked gloss (sheens, wrinkles, seal ribs, bubbles, double edge)
    is blitted in tiles displaced by the bag mesh, clipped to the
    deformed outline, so the film texture itself stretches. */
 function drawBagFront(){
   ctx.save();
   bagPath(ctx,bag.x,bag.y,bag.w,bag.h,0,1);ctx.clip();
-  drawLayerWarped(bagFrontLayer,9,6,1);
+  drawLayerWarped(bagFrontLayer,7,5,1);
   if(pressGlow>0.02){
     ctx.fillStyle="rgba(255,255,255,"+(0.05*pressGlow)+")";
     ctx.fillRect(bag.x-bag.w*0.62,bag.y-bag.h*0.62,bag.w*1.24,bag.h*1.24);
@@ -2706,7 +2709,7 @@ function drawBagFront(){
     var fx=d.x,fy=d.y,depth=d.depth;
     if(Math.abs(depth)<0.02)continue;
     var ad=Math.min(Math.abs(depth),1.15),sign=depth<0?-1:1;
-    var R=bag.w*0.30*(0.72+ad*0.38);
+    var R=bag.w*0.26*(0.72+ad*0.38);
     var spd=Math.hypot(d.velx||0,d.vely||0);
     var velAng=spd>60?Math.atan2(d.vely,d.velx):-0.6;
     ctx.lineCap="round";
@@ -2775,8 +2778,8 @@ function drawBagFront(){
     }
     /* radial wrinkles stretching out of the dent, bending with the drag;
        folds on the side the finger moves toward pull tighter */
-    for(var i2=0;i2<15;i2++){
-      var a=i2/15*6.283+((i2*37)%10)*0.03;
+    for(var i2=0;i2<10;i2++){
+      var a=i2/10*6.283+((i2*37)%10)*0.03;
       var tight=0.55+0.45*Math.cos(a-velAng)*clamp(spd/520,0,1)+0.25;
       var len2=R*(0.85+((i2*53)%46)/46*0.75)*(0.7+ad*0.55);
       var bend=clamp(spd/520,0,1)*14*Math.sin(a-velAng);
@@ -2803,8 +2806,8 @@ function drawBagFront(){
       }
     }
     /* reflections gather: bright streaks pulled into the rim */
-    for(var gi=0;gi<8;gi++){
-      var ga=gi/8*6.283+0.35;
+    for(var gi=0;gi<6;gi++){
+      var ga=gi/6*6.283+0.35;
       var gr=R*(0.5+((gi*41)%10)/22);
       var gx=fx+Math.cos(ga)*gr,gy=fy+Math.sin(ga)*gr*0.84;
       var gl=R*0.22;
