@@ -324,8 +324,44 @@ function drawLayer(L){if(L)ctx.drawImage(L.cv,L.ox,L.oy,L.w,L.h)}
 var AudioSys={
   ctx:null,master:null,noiseBuf:null,voices:0,MAXV:12,
   rustleGain:null,rustleFilter:null,gooGain:null,gooFilter:null,
-  init:function(){
-    if(this.ctx){if(this.ctx.state==="suspended")this.ctx.resume();return}
+  enabled:true,unlocked:false,_resumeT:0,
+  init:function(){this.unlock()},
+  /* iOS Safari / WeChat: the context must be created AND resumed inside
+     a real touch gesture, plus a silent buffer played through it, or it
+     stays "suspended"/"interrupted" and the page is mute. Called on the
+     first touchstart/pointerdown anywhere and re-checked on every press. */
+  unlock:function(){
+    if(!this.enabled)return;
+    if(!this.ctx)this.create();
+    if(!this.ctx)return;
+    if(this.ctx.state!=="running"||!this.unlocked){
+      this.playSilent();
+      var p=null;
+      try{p=this.ctx.resume()}catch(e){}
+      if(p&&p.catch)p.catch(function(){});
+    }
+  },
+  playSilent:function(){
+    try{
+      var c=this.ctx;
+      var src=c.createBufferSource();
+      src.buffer=c.createBuffer(1,1,c.sampleRate);
+      src.connect(c.destination);
+      src.start(0);
+      this.unlocked=true;
+    }catch(e){}
+  },
+  /* while pressing/dragging, nudge a suspended context back to running */
+  ensureRunning:function(){
+    if(!this.ctx||this.ctx.state==="running")return;
+    var now=performance.now();
+    if(now-this._resumeT<400)return;
+    this._resumeT=now;
+    var p=null;
+    try{p=this.ctx.resume()}catch(e){}
+    if(p&&p.catch)p.catch(function(){});
+  },
+  create:function(){
     var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
     this.ctx=new AC();
     var comp=this.ctx.createDynamicsCompressor();
@@ -364,6 +400,7 @@ var AudioSys={
   },
   setBeds:function(rustle,goo){
     if(!this.ctx||!this.rustleGain)return;
+    this.ensureRunning();
     var nowMs=performance.now();
     if(rustle>0&&this._bedT&&nowMs-this._bedT<55)return;
     this._bedT=nowMs;
@@ -380,6 +417,7 @@ var AudioSys={
      capped so ticks can never stack up into a noisy wash */
   noise:function(dur,type,freq,q,gain,slideTo){
     if(!this.ctx||this.voices>=this.MAXV)return;
+    this.ensureRunning();
     var t=this.ctx.currentTime,self=this;
     var src=this.ctx.createBufferSource();src.buffer=this.noiseBuf;src.loop=true;
     src.playbackRate.value=rand(0.9,1.1);
@@ -472,6 +510,19 @@ var AudioSys={
     setTimeout(function(){self.pop(0.9)},150);
   }
 };
+/* Unlock on the very first touch anywhere on the page (capture phase, so
+   it runs before the canvas handler schedules the first sounds), and
+   re-check on every press: iOS can drop the context back to
+   "interrupted" after a call, lock screen or app switch. Sound is on
+   by default; nothing waits for a button or the space key. */
+function unlockAudio(){AudioSys.unlock()}
+["touchstart","touchend","pointerdown","mousedown"].forEach(function(ev){
+  window.addEventListener(ev,unlockAudio,{passive:true,capture:true});
+});
+window.addEventListener("pageshow",unlockAudio);
+document.addEventListener("visibilitychange",function(){
+  if(!document.hidden)AudioSys.unlock();
+});
 
 /* ================= state ================= */
 /* hardness / touch feel per kind: crisp cracks fast like rock candy,
