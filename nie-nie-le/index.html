@@ -1,0 +1,3097 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>捏捏乐</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:#e7c6a8;color:#3a2a1c;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    user-select:none;-webkit-user-select:none;
+  }
+  #stage{position:fixed;inset:0;touch-action:none;display:block;cursor:pointer}
+  /* ---------- top bar (matches reference) ---------- */
+  header{
+    position:fixed;top:0;left:0;right:0;z-index:5;pointer-events:none;
+    max-width:600px;margin:0 auto;
+    display:grid;grid-template-columns:64px 1fr 64px;align-items:start;
+    padding:calc(16px + env(safe-area-inset-top,0px)) 22px 0;
+  }
+  .round-btn{
+    pointer-events:auto;width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.9);
+    background:radial-gradient(120% 120% at 32% 24%,#fffef9,#f7ecdc 78%);
+    box-shadow:0 5px 14px rgba(122,78,40,.28),inset 0 1px 0 #fff,inset 0 -3px 6px rgba(160,110,60,.14);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+    color:#3d2c1c;font-size:11px;font-weight:600;cursor:pointer;padding:2px 0 0;
+    transition:transform .12s ease,opacity .2s;
+  }
+  .round-btn:active{transform:scale(.92)}
+  .round-btn svg{width:23px;height:23px}
+  .round-btn.off{opacity:.42;filter:grayscale(.7)}
+  .side.right{display:flex;justify-content:flex-end}
+  .titlebox{text-align:center;padding-top:1px}
+  .count{font-size:13px;letter-spacing:.22em;color:#6d4f35;font-weight:600;font-family:Georgia,"Times New Roman",serif}
+  .count::before,.count::after{content:"—";margin:0 9px;color:#9a7a56;font-weight:400}
+  h1{
+    margin:2px 0 0;font-size:clamp(27px,7.4vw,34px);line-height:1.18;font-weight:900;letter-spacing:.05em;
+    font-family:"Songti SC","STSong","Noto Serif SC","SimSun",serif;color:#2e2013;
+    text-shadow:0 1px 0 rgba(255,246,230,.65);
+  }
+  /* ---------- hint ---------- */
+  #hint{
+    position:fixed;left:0;right:0;z-index:5;pointer-events:none;text-align:center;
+    bottom:calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    padding:0 24px;font-size:16.5px;font-weight:600;color:#5b4030;letter-spacing:.04em;
+    text-shadow:0 1px 0 rgba(255,242,222,.75);min-height:24px;
+  }
+  /* ---------- bottom buttons ---------- */
+  footer{
+    position:fixed;left:0;right:0;z-index:6;display:flex;gap:16px;justify-content:center;align-items:center;
+    max-width:600px;margin:0 auto;
+    bottom:calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    padding:0 34px;
+  }
+  .big-btn{
+    height:54px;border-radius:99px;font-size:19px;font-weight:700;letter-spacing:.1em;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:7px;padding:0 30px;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    transition:transform .12s ease;
+  }
+  .big-btn:active{transform:scale(.95)}
+  .big-btn svg{width:20px;height:20px}
+  #resetBtn{
+    border:1px solid rgba(255,255,255,.9);color:#3d2c1c;
+    background:radial-gradient(130% 170% at 30% 18%,#fffef9,#f4e7d2);
+    box-shadow:0 7px 18px rgba(122,78,40,.30),inset 0 1px 0 #fff;
+  }
+  #nextBtn{
+    border:1px solid rgba(255,255,255,.22);color:#f2f8f3;flex:1;max-width:252px;
+    background:linear-gradient(180deg,#2a7a5c,#17573f 72%);
+    box-shadow:0 9px 22px rgba(23,87,63,.42),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  /* ---------- gallery (full page, like reference) ---------- */
+  #gallery{
+    position:fixed;inset:0;z-index:20;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    background:
+      radial-gradient(120% 60% at 50% 0%,rgba(255,240,220,.75),rgba(255,240,220,0) 60%),
+      repeating-linear-gradient(178deg,rgba(160,108,62,.05) 0 2px,rgba(255,255,255,0) 2px 26px),
+      linear-gradient(180deg,#eed2b4,#e6c19e 55%,#ddb28c);
+    opacity:0;pointer-events:none;transition:opacity .22s ease;
+  }
+  #gallery.open{opacity:1;pointer-events:auto}
+  #sheet{max-width:600px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 20px calc(34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .g-head{display:grid;grid-template-columns:64px 1fr 64px;align-items:center}
+  #backBtn{
+    width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.9);cursor:pointer;
+    background:radial-gradient(120% 120% at 32% 24%,#fffef9,#f7ecdc 78%);
+    box-shadow:0 5px 14px rgba(122,78,40,.28),inset 0 1px 0 #fff;
+    display:flex;align-items:center;justify-content:center;color:#3d2c1c;padding:0;
+    transition:transform .12s ease;
+  }
+  #backBtn:active{transform:scale(.92)}
+  #backBtn svg{width:24px;height:24px}
+  #sheet h2{margin:0;text-align:center;font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:30px;font-weight:900;letter-spacing:.14em;color:#2e2013}
+  .g-count{text-align:right;font-family:Georgia,serif;font-size:16px;font-weight:700;color:#a52a22;letter-spacing:.06em}
+  .tabs{display:flex;justify-content:space-between;align-items:center;margin:20px 4px 18px}
+  .tab{
+    border:0;background:transparent;cursor:pointer;padding:9px 19px;border-radius:99px;white-space:nowrap;
+    font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:18.5px;font-weight:800;letter-spacing:.08em;color:#4a3421;
+    transition:background .18s,color .18s,transform .12s;
+  }
+  .tab:active{transform:scale(.94)}
+  .tab.on{background:linear-gradient(180deg,#256b50,#17573f);color:#fff;box-shadow:0 6px 16px rgba(23,87,63,.38)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .cell{
+    border:2.5px solid transparent;background:linear-gradient(180deg,#fdf9ee,#f9efdb);border-radius:20px;
+    padding:12px 10px 12px;cursor:pointer;text-align:center;
+    box-shadow:0 6px 16px rgba(122,78,40,.20),inset 0 1px 0 #fff;
+    transition:transform .12s ease,border-color .15s;
+  }
+  .cell:active{transform:scale(.96)}
+  .cell.current{border-color:#17573f}
+  .cell canvas{width:100%;aspect-ratio:1/.94;display:block}
+  .cell .nm{
+    display:flex;align-items:center;justify-content:center;gap:7px;margin-top:7px;
+    font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:18px;font-weight:900;letter-spacing:.05em;color:#33240f;
+  }
+  .cell.current .nm{color:#17573f}
+  .check{
+    flex:none;width:21px;height:21px;border-radius:50%;background:radial-gradient(120% 120% at 32% 24%,#c0392b,#96231b);
+    display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(150,35,27,.4);
+  }
+  .check svg{width:12px;height:12px}
+  .watermark{
+    position:fixed;left:16px;z-index:4;pointer-events:none;
+    bottom:calc(9px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    font-size:11px;letter-spacing:.34em;font-weight:600;color:rgba(90,62,38,.42);
+    font-family:"Songti SC","STSong","Noto Serif SC",serif;
+    text-shadow:0 1px 0 rgba(255,246,230,.5);
+  }
+  #gallery .watermark{z-index:21}
+  @media(prefers-reduced-motion:reduce){.cell,.big-btn,.round-btn,.tab,#backBtn{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<header>
+  <div class="side">
+    <button class="round-btn" id="galleryBtn" aria-label="打开图鉴">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#17573f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-1.6-1.5-3.8-2-6.5-2v13c2.7 0 4.9.5 6.5 2 1.6-1.5 3.8-2 6.5-2V4c-2.7 0-4.9.5-6.5 2z"/><path d="M12 6v13"/><path d="M8.2 8.2c1-.1 1.9.1 2.6.5M15.8 8.2c-1-.1-1.9.1-2.6.5" stroke="#a52a22"/></svg>
+      图鉴
+    </button>
+  </div>
+  <div class="titlebox">
+    <div class="count" id="count">01 / 24</div>
+    <h1 id="itemName">流心咸鸭蛋</h1>
+  </div>
+  <div class="side right">
+    <button class="round-btn" id="vibeBtn" aria-label="震动开关">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#17573f" stroke-width="1.7" stroke-linecap="round"><rect x="9" y="4" width="6" height="16" rx="1.8"/><path d="M5.2 8.5v7M18.8 8.5v7M2.6 10.5v3M21.4 10.5v3"/></svg>
+      震动
+    </button>
+  </div>
+</header>
+
+<div id="hint">捏裂青壳，挤出咸蛋黄</div>
+<div class="watermark">诺诺专属</div>
+
+<footer>
+  <button class="big-btn" id="resetBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#17573f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.4-5.9"/><path d="M3.5 3.8v4.7h4.7"/></svg>
+    重捏
+  </button>
+  <button class="big-btn" id="nextBtn">下一个
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13.5 5.5 20 12l-6.5 6.5"/></svg>
+  </button>
+</footer>
+
+<div id="gallery" aria-hidden="true">
+  <div id="sheet">
+    <div class="g-head">
+      <button id="backBtn" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg>
+      </button>
+      <h2>捏捏图鉴</h2>
+      <div class="g-count">24 / 24</div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="watermark">诺诺专属</div>
+</div>
+
+<script>
+"use strict";
+/* ================= data: 24 items exactly as the reference ================= */
+var CATS=["脆皮","奶糯","果香","混搭"];
+/* part: t e=ellipse r=roundrect ring; x,y,rx,ry in unit food space; c=[hi,mid,lo] */
+function P(t,x,y,rx,ry,c,extra){var p={t:t,x:x,y:y,rx:rx,ry:ry,c:c};if(extra)for(var k in extra)p[k]=extra[k];return p}
+var ITEMS=[
+ {n:"流心咸鸭蛋",short:"咸鸭蛋",en:"SALTED EGG",seal:"流心",cat:0,kind:"crisp",hint:"捏裂青壳，挤出咸蛋黄",
+  shell:["#a9d3bf","#7fb198","#4f7f66"],fill:["#ffb03a","#ef7d10"],pile:["#ffffff","#e8e2d4"],pileN:150,sx:1.04,sy:0.94,
+  parts:[P("e",0,0,1,0.8,["#b4dac6","#86b69d","#527f68"])]},
+ {n:"海盐薄巧",short:"海盐薄巧",en:"SEA SALT CHOCO",seal:"海盐",cat:0,kind:"choco",hint:"掰开薄巧，挤出奶心",
+  shell:["#6b4230","#4a2a1c","#2c170d"],fill:["#cdeef7","#8fd0e8"],pile:["#4a2a1c","#8fd0e8"],pileN:36,sx:0.94,sy:0.98,
+  parts:[P("r",0,0,0.94,0.86,["#bfe6f2","#8fd0e8","#5aa7c9"],{rad:0.1}),
+         P("r",-0.43,-0.53,0.38,0.24,["#7a4a34","#54301f","#331b10"],{rad:0.16}),
+         P("r",0.43,-0.53,0.38,0.24,["#7a4a34","#54301f","#331b10"],{rad:0.16}),
+         P("r",-0.43,0,0.38,0.24,["#7a4a34","#54301f","#331b10"],{rad:0.16}),
+         P("r",0.43,0,0.38,0.24,["#7a4a34","#54301f","#331b10"],{rad:0.16}),
+         P("r",-0.43,0.53,0.38,0.24,["#7a4a34","#54301f","#331b10"],{rad:0.16}),
+         P("r",0.43,0.53,0.38,0.24,["#7a4a34","#54301f","#331b10"],{rad:0.16})]},
+ {n:"黄油菠萝包",short:"菠萝包",en:"PINEAPPLE BUN",seal:"黄油",cat:0,kind:"crisp",hint:"压碎酥皮，黄油流出来",
+  shell:["#ffd98a","#f0b34e","#c07f24"],fill:["#fff3b0","#ffd23e"],pile:["#f0b34e","#ffe6a8"],pileN:40,sx:0.88,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#ffe0a0","#f2ba5c","#c98a2e"],{decor:"grid"})]},
+ {n:"爆浆荷包蛋",short:"荷包蛋",en:"FRIED EGG",seal:"爆浆",cat:0,kind:"jelly",hint:"戳破蛋黄，慢慢涂开",
+  shell:["#ffffff","#fdf3e0","#e6d3ae"],fill:["#ffc93e","#f59b0a"],pile:["#ffffff","#ffe6a8"],pileN:26,sx:1,sy:0.94,
+  parts:[P("e",0,0,1,0.82,["#ffffff","#fdf6e8","#e9d8ba"],{wobble:0.09}),
+         P("e",0.14,-0.08,0.44,0.44,["#ffd970","#f7a81c","#dd7f06"])]},
+ {n:"开心果甜甜圈",short:"开心果",en:"PISTACHIO",seal:"脆香",cat:0,kind:"choco",hint:"捏碎脆圈，挤出开心果酱",
+  shell:["#6b4230","#472818","#2a140a"],fill:["#cde8b8","#93c96e"],pile:["#a8c686","#4a2a1c"],pileN:44,sx:0.9,sy:1,
+  parts:[P("ring",0,0,0.92,0.92,["#7a4a34","#4e2c1c","#2c170d"],{hole:0.34,decor:"sprinkle"})]},
+ {n:"蛋黄酥",short:"蛋黄酥",en:"YOLK PASTRY",seal:"酥香",cat:0,kind:"crisp",hint:"捏开酥皮，蛋黄流出来",
+  shell:["#f7c873","#e8a83e","#b9781e"],fill:["#ffb03a","#ef7d10"],pile:["#f2c14e","#ffe6a8"],pileN:40,sx:0.9,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#ffd98a","#eda93e","#c07f24"],{decor:"swirl"})]},
+ {n:"牛乳棒",short:"牛乳棒",en:"MILK STICKS",seal:"牛乳",cat:1,kind:"soft",hint:"软软的，整根压扁它",
+  shell:["#ffffff","#fdf0dd","#e8d3ae"],fill:["#fffaf0","#ffe9c4"],pile:["#ffffff","#f3e2c4"],pileN:22,sx:0.96,sy:1,
+  parts:[P("r",-0.56,0,0.3,0.88,["#ffffff","#fdf4e4","#e9d6b6"],{rad:0.9}),
+         P("r",0,0,0.3,0.88,["#ffffff","#fdf4e4","#e9d6b6"],{rad:0.9}),
+         P("r",0.56,0,0.3,0.88,["#ffffff","#fdf4e4","#e9d6b6"],{rad:0.9})]},
+ {n:"纯牛奶砖",short:"纯牛奶",en:"PURE MILK",seal:"纯奶",cat:1,kind:"soft",hint:"像捏一块奶砖，慢慢揉",
+  shell:["#ffffff","#fdf0dd","#e8d3ae"],fill:["#fffaf0","#ffe9c4"],pile:["#ffffff","#f3e2c4"],pileN:22,sx:0.92,sy:0.98,
+  parts:[P("r",0,0,0.88,0.84,["#ffffff","#fdf4e4","#ead8ba"],{rad:0.14})]},
+ {n:"红豆年糕",short:"红豆年糕",en:"RED BEAN CAKE",seal:"红豆",cat:1,kind:"soft",hint:"红豆馅挤出来最治愈",
+  shell:["#f7e8c8","#ecd3a4","#cfa96e"],fill:["#a83a3a","#7c2424"],pile:["#7c3a2a","#ecd3a4"],pileN:34,sx:0.92,sy:0.98,
+  parts:[P("r",0,0,0.88,0.84,["#fbeed2","#f0d9ac","#d4b078"],{rad:0.14,decor:"dots",dot:"#8a4632",n:42,ds:0.045})]},
+ {n:"椰奶小方",short:"椰奶小方",en:"COCONUT CUBE",seal:"椰香",cat:1,kind:"jelly",hint:"一块一块捏成椰奶浆",
+  shell:["#ffffff","#f2fbfa","#cfe8e2"],fill:["#ffffff","#dff3ee"],pile:["#ffffff","#dff3ee"],pileN:26,sx:0.94,sy:0.98,
+  parts:(function(){var a=[];for(var j=-1;j<=1;j++)for(var i=-1;i<=1;i++)a.push(P("r",i*0.6,j*0.56,0.28,0.26,["#ffffff","#f6fbf8","#d8e8e0"],{rad:0.3}));return a})()},
+ {n:"牛奶豆糕",short:"牛奶豆糕",en:"MILK BEAN CAKE",seal:"奶香",cat:1,kind:"soft",hint:"奶香豆糕，捏出拉丝",
+  shell:["#fff3b8","#f7d774","#ddae3a"],fill:["#fff8dc","#ffe9a1"],pile:["#f7d774","#fff3b8"],pileN:30,sx:0.94,sy:0.98,
+  parts:[P("r",0,0,0.9,0.84,["#fff8dc","#fbe9a8","#e8c86a"],{rad:0.12,decor:"checker"})]},
+ {n:"白玉团子",short:"白玉团子",en:"RICE BALLS",seal:"白玉",cat:1,kind:"soft",hint:"团子挤在一起，慢慢揉开",
+  shell:["#ffffff","#fdf0dd","#e8d3ae"],fill:["#fffaf0","#ffe9c4"],pile:["#ffffff","#f3e2c4"],pileN:20,sx:0.96,sy:0.98,
+  parts:[P("e",-0.42,-0.48,0.36,0.36,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",0.42,-0.48,0.36,0.36,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",-0.62,0.08,0.36,0.36,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",0,0.08,0.38,0.38,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",0.62,0.08,0.36,0.36,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",-0.36,0.62,0.36,0.36,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",0.36,0.62,0.36,0.36,["#ffffff","#fdf4e4","#e9d6b6"])]},
+ {n:"爆汁蜜橘",short:"蜜橘",en:"TANGERINE",seal:"爆汁",cat:2,kind:"jelly",hint:"捏爆蜜橘，汁水流出来",
+  shell:["#ffb03a","#f07d12","#c25708"],fill:["#ffb03a","#ef7d10"],pile:["#f7a81c","#ffd970"],pileN:30,sx:0.9,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#ffc266","#f58a1e","#cf6210"],{decor:"segments"})]},
+ {n:"青苹果片",short:"青苹果",en:"GREEN APPLE",seal:"清甜",cat:2,kind:"crisp",hint:"脆脆的，捏出苹果汁",
+  shell:["#b8e6c3","#6fc98a","#3f9a5c"],fill:["#e8f7d8","#b8e6a3"],pile:["#6fc98a","#e8f7d8"],pileN:28,sx:0.9,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#a3dcb0","#5cb874","#35854c"]),
+         P("e",0,0,0.8,0.8,["#f4fbe8","#e2f2c8","#c2dfa0"],{decor:"seeds"})]},
+ {n:"爆浆烤红薯",short:"烤红薯",en:"SWEET POTATO",seal:"蜜心",cat:2,kind:"soft",hint:"扒开焦皮，挤出糖蜜",
+  shell:["#a3552a","#7c3a20","#542412"],fill:["#ffb03a","#ef7d10"],pile:["#7c3a20","#f2a03e"],pileN:34,sx:1.02,sy:0.96,
+  parts:[P("e",0,0,1,0.56,["#b06a42","#8a4630","#5e2c1a"],{rot:-0.58}),
+         P("e",-0.78,0.42,0.3,0.34,["#ffd98a","#f0b34e","#c07f24"],{rot:-0.58})]},
+ {n:"芒果糯米饭",short:"芒果糯米",en:"MANGO RICE",seal:"芒果",cat:2,kind:"soft",hint:"芒果和糯米一起揉匀",
+  shell:["#fff3b8","#ffd95e","#eda92c"],fill:["#ffb03a","#f07d12"],pile:["#ffd95e","#ffffff"],pileN:36,sx:0.98,sy:0.98,
+  parts:[P("e",-0.34,0,0.58,0.82,["#ffffff","#fdf6e8","#e6d8ba"],{decor:"dots",dot:"#e8dcc0",n:60,ds:0.035}),
+         P("e",0.42,0,0.54,0.82,["#ffd970","#f7b81c","#dd8a06"],{decor:"grid"})]},
+ {n:"蜜汁黄桃",short:"黄桃",en:"YELLOW PEACH",seal:"蜜桃",cat:2,kind:"jelly",hint:"熟透的黄桃，轻轻一捏就爆汁",
+  shell:["#ffd98a","#f7b84e","#dd8a24"],fill:["#ffb08a","#f2794a"],pile:["#f7b84e","#ffe6a8"],pileN:44,sx:1,sy:0.98,
+  parts:[P("e",-0.44,0,0.52,0.78,["#ffe6a8","#f9c25e","#e09430"]),
+         P("e",0.44,0,0.52,0.78,["#ffe6a8","#f9c25e","#e09430"])]},
+ {n:"糖炒栗子",short:"糖炒栗子",en:"CHESTNUT",seal:"香甜",cat:2,kind:"crisp",hint:"一颗一颗挤出栗仁",
+  shell:["#8a4a2c","#5e2c18","#3c1a0c"],fill:["#ffe6a8","#f2c14e"],pile:["#c9b489","#8a6a42"],pileN:48,sx:0.98,sy:1,
+  parts:[P("e",0,-0.46,0.52,0.5,["#a05a34","#6e3418","#42200e"],{decor:"cap"}),
+         P("e",-0.48,0.42,0.54,0.52,["#a05a34","#6e3418","#42200e"],{decor:"cap"}),
+         P("e",0.48,0.42,0.54,0.52,["#a05a34","#6e3418","#42200e"],{decor:"cap"})]},
+ {n:"焦糖珍珠奶茶",short:"珍珠奶茶",en:"BUBBLE TEA",seal:"焦糖",cat:3,kind:"soft",hint:"珍珠挤出来，拌进奶茶",
+  shell:["#e8c39a","#c98f5a","#9a6535"],fill:["#e8c39a","#c98f5a"],pile:["#4a2c18","#c98f5a"],pileN:36,sx:0.9,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#f2d4ae","#d8a86e","#a8763e"],{decor:"pearls"})]},
+ {n:"桂花酒酿",short:"桂花酒酿",en:"OSMANTHUS",seal:"桂花",cat:3,kind:"soft",hint:"酒酿团子，捏出桂花香",
+  shell:["#f7d774","#e8b84e","#c08a24"],fill:["#fff3b0","#ffd23e"],pile:["#f7d774","#ffffff"],pileN:30,sx:0.9,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#ffe6a8","#f2c25e","#c9962e"],{decor:"dots",dot:"#e8a83e",n:36,ds:0.03}),
+         P("e",-0.3,-0.34,0.24,0.24,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",0.32,-0.4,0.24,0.24,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",0.05,0.02,0.26,0.26,["#ffffff","#fdf4e4","#e9d6b6"]),
+         P("e",-0.28,0.42,0.24,0.24,["#ffffff","#fdf4e4","#e9d6b6"])]},
+ {n:"玉米浓汤",short:"玉米浓汤",en:"CORN SOUP",seal:"浓香",cat:3,kind:"jelly",hint:"浓汤挤出来，涂满袋子",
+  shell:["#ffe98a","#f5cf3e","#cf9c14"],fill:["#ffe98a","#f5b81c"],pile:["#f5cf3e","#fff3b8"],pileN:52,sx:0.9,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#fff3b8","#f9dc5e","#ddae2a"],{decor:"dots",dot:"#e8b81c",n:30,ds:0.04})]},
+ {n:"香辣藕片",short:"香辣藕片",en:"LOTUS ROOT",seal:"香辣",cat:3,kind:"crisp",hint:"脆藕片，咔嚓咔嚓捏碎",
+  shell:["#e86a3a","#c94a24","#962e12"],fill:["#f7c8a8","#e89a6a"],pile:["#c94a24","#f7c8a8"],pileN:34,sx:0.9,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#f28a5a","#d85a2e","#a83a18"],{decor:"holes"})]},
+ {n:"草莓猫爪",short:"草莓猫爪",en:"CAT PAW",seal:"草莓",cat:3,kind:"soft",hint:"粉粉的猫爪，捏出草莓酱",
+  shell:["#ffe0e8","#ffb3c6","#f27d9c"],fill:["#ff8aa5","#e83a52"],pile:["#ffb3c6","#ffffff"],pileN:26,sx:0.94,sy:1,
+  parts:[P("e",0,0.34,0.62,0.52,["#ffffff","#fdf0f2","#f2cdd6"]),
+         P("e",0,0.42,0.42,0.34,["#ffb3c6","#f27d9c","#d85478"]),
+         P("e",-0.66,-0.28,0.24,0.32,["#ffb3c6","#f27d9c","#d85478"],{rot:-0.4}),
+         P("e",-0.24,-0.52,0.25,0.34,["#ffb3c6","#f27d9c","#d85478"],{rot:-0.12}),
+         P("e",0.24,-0.52,0.25,0.34,["#ffb3c6","#f27d9c","#d85478"],{rot:0.12}),
+         P("e",0.66,-0.28,0.24,0.32,["#ffb3c6","#f27d9c","#d85478"],{rot:0.4})]},
+ {n:"薄荷生巧",short:"薄荷生巧",en:"MINT CHOCO",seal:"薄荷",cat:3,kind:"choco",hint:"压开生巧，拌入薄荷",
+  shell:["#5a3620","#3c2110","#241207"],fill:["#a8e6cf","#5fc9a3"],pile:["#5fc9a3","#3c2110"],pileN:44,sx:0.9,sy:1,
+  parts:[P("e",0,0,0.92,0.92,["#6b4230","#472818","#2a140a"],{decor:"dots",dot:"#7fe0bd",n:16,ds:0.035})]}
+];
+
+/* ================= helpers ================= */
+function clamp(v,a,b){return v<a?a:(v>b?b:v)}
+function lerp(a,b,t){return a+(b-a)*t}
+function rand(a,b){return a+Math.random()*(b-a)}
+function mulberry(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hexRgb(h){return [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+function mix(h1,h2,t){var a=hexRgb(h1),b=hexRgb(h2);return "rgb("+Math.round(lerp(a[0],b[0],t))+","+Math.round(lerp(a[1],b[1],t))+","+Math.round(lerp(a[2],b[2],t))+")"}
+function rgba(h,a){
+  if(h.charAt(0)!=="#"){var m=h.match(/\d+/g);return "rgba("+m[0]+","+m[1]+","+m[2]+","+a+")"}
+  var c=hexRgb(h);return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")"
+}
+function rr(c,x,y,w,h,r){r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+/* offscreen layer drawn in screen coords, blitted 1:1 each frame */
+function makeLayer(ox,oy,w,h){
+  var cv=document.createElement("canvas");
+  cv.width=Math.max(2,Math.round(w*DPR));cv.height=Math.max(2,Math.round(h*DPR));
+  var c=cv.getContext("2d");
+  c.setTransform(DPR,0,0,DPR,-ox*DPR,-oy*DPR);
+  return {cv:cv,c:c,ox:ox,oy:oy,w:w,h:h};
+}
+function drawLayer(L){if(L)ctx.drawImage(L.cv,L.ox,L.oy,L.w,L.h)}
+
+/* ================= audio (synthesized) ================= */
+var AudioSys={
+  ctx:null,master:null,noiseBuf:null,voices:0,MAXV:16,
+  rustleGain:null,rustleFilter:null,gooGain:null,gooFilter:null,
+  init:function(){
+    if(this.ctx){if(this.ctx.state==="suspended")this.ctx.resume();return}
+    var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    this.ctx=new AC();
+    var comp=this.ctx.createDynamicsCompressor();
+    comp.threshold.value=-17;comp.ratio.value=6;comp.knee.value=18;
+    comp.attack.value=0.002;comp.release.value=0.14;
+    comp.connect(this.ctx.destination);
+    /* bright enough for crisp shell ticks, rolled off before harshness */
+    var lp=this.ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=9200;lp.Q.value=0.3;
+    lp.connect(comp);
+    /* highpass kills any low thump: only fine crackle + bag rustle remain */
+    var hp=this.ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=210;hp.Q.value=0.5;
+    hp.connect(lp);
+    this.master=this.ctx.createGain();this.master.gain.value=0.85;this.master.connect(hp);
+    var len=this.ctx.sampleRate*1.2,buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate),d=buf.getChannelData(0);
+    for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+    this.noiseBuf=buf;
+    this.makeLoops();
+  },
+  /* two continuous beds, gain-driven every frame while touching:
+     plastic-bag rubbing and wet filling. Silent when idle. */
+  makeLoops:function(){
+    var c=this.ctx;
+    function loop(type,freq,q){
+      var src=c.createBufferSource();src.buffer=AudioSys.noiseBuf;src.loop=true;
+      src.playbackRate.value=0.92;
+      var f=c.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;
+      var g=c.createGain();g.gain.value=0;
+      src.connect(f);f.connect(g);g.connect(AudioSys.master);
+      src.start();
+      return {f:f,g:g,src:src};
+    }
+    var r=loop("bandpass",1700,0.55);
+    this.rustleFilter=r.f;this.rustleGain=r.g;this.rustleSrc=r.src;
+    var w=loop("lowpass",430,0.8);
+    this.gooFilter=w.f;this.gooGain=w.g;this.gooSrc=w.src;
+  },
+  setBeds:function(rustle,goo){
+    if(!this.ctx||!this.rustleGain)return;
+    var t=this.ctx.currentTime;
+    /* random wobble keeps the beds from sounding like steady hiss */
+    var rw=rustle*(0.72+Math.random()*0.55);
+    var gw=goo*(0.65+Math.random()*0.7);
+    this.rustleGain.gain.setTargetAtTime(clamp(rw,0,1)*0.085,t,0.045);
+    this.rustleFilter.frequency.setTargetAtTime(1100+rustle*2100+Math.random()*500,t,0.06);
+    this.rustleSrc.playbackRate.setTargetAtTime(0.85+rustle*0.5,t,0.08);
+    this.gooGain.gain.setTargetAtTime(0,t,0.05);   /* no low wet rumble bed */
+  },
+  /* every sound fades in and out (no clicks); simultaneous voices are
+     capped so ticks can never stack up into a noisy wash */
+  noise:function(dur,type,freq,q,gain,slideTo){
+    if(!this.ctx||this.voices>=this.MAXV)return;
+    var t=this.ctx.currentTime,self=this;
+    var src=this.ctx.createBufferSource();src.buffer=this.noiseBuf;src.loop=true;
+    src.playbackRate.value=rand(0.9,1.1);
+    var f=this.ctx.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(freq,t);f.Q.value=q||0.8;
+    if(slideTo)f.frequency.exponentialRampToValueAtTime(Math.max(60,slideTo),t+dur);
+    var g=this.ctx.createGain();g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(gain,t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(f);f.connect(g);g.connect(this.master);
+    this.voices++;
+    src.onended=function(){self.voices=Math.max(0,self.voices-1)};
+    src.start(t);src.stop(t+dur+0.05);
+  },
+  tone:function(dur,type,f0,f1,gain){
+    if(!this.ctx||this.voices>=this.MAXV)return;
+    var t=this.ctx.currentTime,self=this;
+    var o=this.ctx.createOscillator();o.type=type;
+    o.frequency.setValueAtTime(f0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+    var g=this.ctx.createGain();g.gain.setValueAtTime(0,t);
+    g.gain.linearRampToValueAtTime(gain,t+0.014);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(this.master);
+    this.voices++;
+    o.onended=function(){self.voices=Math.max(0,self.voices-1)};
+    o.start(t);o.stop(t+dur+0.05);
+  },
+  /* plastic bag: bright little crinkles over the continuous bed */
+  crinkle:function(p){
+    var n=2+Math.floor(p*3),self=this;
+    for(var i=0;i<n;i++)(function(delay){
+      setTimeout(function(){
+        self.noise(rand(0.025,0.055),"bandpass",rand(1600,3600),0.9,0.02+0.045*p,rand(900,1600));
+      },delay);
+    })(i*rand(18,46));
+  },
+  dragCrinkle:function(p){
+    this.noise(rand(0.03,0.06),"bandpass",rand(1500,3300),0.8,0.016+0.04*p,rand(800,1500));
+  },
+  /* one micro-fracture tick, like a sugar shell / chip giving way:
+     short bandpass pulse, random pitch 2-6 kHz (lower for chocolate) */
+  microCrack:function(p,kind){
+    var lo=2000,hi=6000;
+    if(kind==="choco"){lo=1300;hi=3800}
+    else if(kind==="crisp"){lo=2600;hi=6500}
+    else if(kind==="jelly"){lo=1500;hi=4200}
+    else{lo=1700;hi=4600}
+    var f=lo*Math.pow(hi/lo,Math.random());
+    this.noise(rand(0.02,0.06),"bandpass",f,rand(2.2,4.5),
+      (0.028+0.085*p)*rand(0.55,1.25),f*rand(0.45,0.7));
+  },
+  /* a big piece breaks: one loud snap plus a spray of micro ticks */
+  crack:function(p,kind){
+    var base=kind==="choco"?1500:(kind==="crisp"?2600:1900);
+    this.noise(rand(0.04,0.07),"bandpass",base*rand(0.9,1.3),1.4,0.13+0.20*p,base*0.45);
+    this.noise(0.035,"highpass",3200,0.7,0.05+0.09*p);
+    var n=3+Math.round(p*5),self=this;
+    for(var i=0;i<n;i++)(function(delay){
+      setTimeout(function(){self.microCrack(p*rand(0.7,1.1),kind)},delay);
+    })(rand(8,90));
+  },
+  crackle:function(p,hard,kind){
+    /* dense cluster of micro-fractures as pieces give way */
+    var n=2+Math.round(p*6),self=this;
+    for(var i=0;i<n;i++)(function(delay){
+      setTimeout(function(){self.microCrack(p*rand(0.6,1.15),kind)},delay);
+    })(i*rand(10,34));
+  },
+  /* filling: bright moist ticks only, no low thump underneath */
+  squish:function(p,kind){
+    this.noise(rand(0.07,0.11),"bandpass",rand(950,1500),1.0,0.020+0.045*p,rand(600,850));
+    this.noise(rand(0.03,0.05),"bandpass",rand(2100,3400),1.6,0.010+0.026*p,1400);
+    if(Math.random()<0.5)this.microCrack(p*0.6,kind);
+  },
+  squelch:function(p){
+    this.noise(rand(0.06,0.10),"bandpass",rand(850,1300),1.0,0.018+0.04*p,rand(550,780));
+    this.noise(rand(0.025,0.045),"bandpass",rand(1900,3100),1.6,0.008+0.022*p,1250);
+  },
+  stretch:function(p){
+    this.noise(0.16,"bandpass",rand(1300,1700),1.2,0.008+0.018*p,rand(2100,2600));
+  },
+  pop:function(p){
+    this.noise(rand(0.03,0.05),"bandpass",rand(1900,2700),2.0,0.020+0.042*p,1200);
+    this.dragCrinkle(p*0.55);
+  },
+  burst:function(){
+    this.crack(1,"crisp");this.squish(0.9,"soft");
+    var self=this;
+    setTimeout(function(){self.crackle(1,0.58,"crisp")},70);
+    setTimeout(function(){self.pop(0.9)},150);
+  }
+};
+
+/* ================= state ================= */
+/* hardness / touch feel per kind: crisp cracks fast like rock candy,
+   chocolate is slow and stubborn, jelly & soft dent deep and stay dented */
+var KIND={
+  crisp:{hard:0.58,crack:1.25,dentR:0.50,dent:0.62,push:0.16,goo:0.75,damp:9.5,fall:0.92,lift:0.15},
+  choco:{hard:1.42,crack:0.72,dentR:0.48,dent:0.42,push:0.11,goo:0.60,damp:8.0,fall:0.82,lift:0.30},
+  jelly:{hard:0.95,crack:0.55,dentR:0.68,dent:1.05,push:0.28,goo:1.40,damp:4.2,fall:0.55,lift:0.22},
+  soft: {hard:1.05,crack:0.50,dentR:0.74,dent:1.25,push:0.35,goo:1.05,damp:5.2,fall:0.50,lift:0.26}
+};
+function kindP(){return KIND[item.kind]||KIND.soft}
+
+var canvas=document.getElementById("stage"),ctx=canvas.getContext("2d");
+var hintEl=document.getElementById("hint");
+function setHint(t){if(hintEl.textContent!==t)hintEl.textContent=t}
+var W=0,H=0,DPR=1,bag={x:0,y:0,w:0,h:0},food={x:0,y:0,rx:0,ry:0};
+var idx=0,item=ITEMS[0],seedBase=7;
+var integrity=100,crackAmt=0,burstDone=false;
+var shards=[],goo=[],crumbs=[],ripples=[],pile=[],grain=[];
+var pointers=new Map();
+var jelly={sx:1,sy:1,vx:0,vy:0,rot:0,vrot:0,breathe:0};
+/* The bag is alive: a spring mesh (bagMesh) carries its whole outline.
+   A fingertip drags the film near it, so edges, seal lines and corners
+   stretch and twist non-uniformly (never a whole-bag slide), the food
+   inside follows the same field, and on release the outline springs
+   back with an elastic wobble. bagDents are the fingertip dents. */
+var bagDents=[];
+var BMX=15,BMY=11,bagMesh=[],bagEnergy=0;
+var warpTmp={x:0,y:0},warpTmp2={x:0,y:0};
+var pressGlow=0,time=0,vibeOn=true;
+/* deformation mesh: plastic offset = permanent dent, elastic = jelly wobble */
+var MW=16,MH=13,TX=1.32,TY=1.32,mesh=[];
+var woodLayer=null,bagBackLayer=null,bagFrontLayer=null,pileLayer=null;
+var dentSprite=null,shadowSprite=null,gooSprite=null;
+var triList=[],srcFlat=null,posFlat=new Float32Array(MW*MH*2);
+var meshEnergy=0,gooRing=0,crumbRing=0;
+var dents=[],crackLines=[],pending=[],crackedCount=0;
+var texCanvas=null,shellCanvas=null,fillCanvas=null,texW=640,texH=560,texDirty=false;
+var pinchPrev=null;
+var lastCrackSnd=0,lastSquishSnd=0,lastStretchSnd=0,lastCrinkleSnd=0,lastVibe=0;
+var crackSndAcc=0,vibeAcc=0;
+
+function layout(){
+  DPR=Math.min(1.5,window.devicePixelRatio||1);
+  W=window.innerWidth;H=window.innerHeight;
+  canvas.width=W*DPR;canvas.height=H*DPR;
+  canvas.style.width=W+"px";canvas.style.height=H+"px";
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  var bw=Math.min(W*0.965,540,H*0.60);
+  bag.w=bw;bag.h=bw*0.86;bag.x=W/2;bag.y=H*0.475;
+  food.x=bag.x;food.y=bag.y+bag.h*0.015;
+  food.rx=bag.w*0.405*item.sx;food.ry=bag.h*0.385*item.sy;
+  buildGrain();
+  buildBagMesh();
+  buildStaticLayers();
+}
+function buildGrain(){
+  var r=mulberry(1234);grain=[];
+  for(var i=0;i<70;i++){
+    grain.push({y:r()*H,amp:rand(1.5,5),per:rand(220,520),ph:r()*6.28,w:rand(0.6,2.4),a:rand(0.025,0.075),dark:r()>0.35});
+  }
+}
+function insideFood(x,y,pad){
+  var dx=(x-food.x)/(food.rx+(pad||0)),dy=(y-food.y)/(food.ry+(pad||0));
+  return dx*dx+dy*dy<1;
+}
+function insideBag(x,y){
+  return Math.abs(x-bag.x)<bag.w*0.5&&Math.abs(y-bag.y)<bag.h*0.5;
+}
+function toUnit(x,y){return {x:(x-food.x)/food.rx,y:(y-food.y)/food.ry}}
+function toScreen(ux,uy){return {x:food.x+ux*food.rx,y:food.y+uy*food.ry}}
+/* Touch physics works in rest coordinates; the bag mesh only warps
+   what is drawn, so dents sit under the fingertip. */
+function bagLocal(x,y){return {x:x,y:y}}
+
+/* ================= deformation mesh ================= */
+function buildMesh(){
+  mesh=[];
+  for(var j=0;j<MH;j++)for(var i=0;i<MW;i++){
+    mesh.push({hx:-TX+2*TX*i/(MW-1),hy:-TY+2*TY*j/(MH-1),
+      px:0,py:0,ex:0,ey:0,vx:0,vy:0});
+  }
+}
+var dispTmp={x:0,y:0},dispTmp2={x:0,y:0};
+function sampleDispInto(ux,uy,out){
+  var fx=clamp((ux+TX)/(2*TX)*(MW-1),0,MW-1.001);
+  var fy=clamp((uy+TY)/(2*TY)*(MH-1),0,MH-1.001);
+  var i=Math.floor(fx),j=Math.floor(fy),tx=fx-i,ty=fy-j;
+  var a=mesh[j*MW+i],b=mesh[j*MW+i+1],c=mesh[(j+1)*MW+i],d=mesh[(j+1)*MW+i+1];
+  out.x=lerp(lerp(a.px+a.ex,b.px+b.ex,tx),lerp(c.px+c.ex,d.px+d.ex,tx),ty);
+  out.y=lerp(lerp(a.py+a.ey,b.py+b.ey,tx),lerp(c.py+c.ey,d.py+d.ey,tx),ty);
+  return out;
+}
+function capPlastic(v){
+  var m=Math.hypot(v.px,v.py);
+  if(m>0.40){v.px*=0.40/m;v.py*=0.40/m}
+}
+
+/* ================= textures (filling under shell) ================= */
+function buildTextures(){
+  texW=Math.round(clamp(bag.w*1.4,448,640));
+  texH=Math.round(clamp(texW*(food.ry/food.rx),400,640));
+  var rxT=texW/(2*TX),ryT=texH/(2*TY),cx=texW/2,cy=texH/2,i;
+  fillCanvas=document.createElement("canvas");fillCanvas.width=texW;fillCanvas.height=texH;
+  var fc=fillCanvas.getContext("2d");
+  for(i=0;i<item.parts.length;i++)
+    drawPart(fc,item.parts[i],cx,cy,rxT*0.992,ryT*0.992,1,seedBase,item.fill);
+  /* viscous filling pools: irregular outline, dark rim, wet highlight */
+  var r=mulberry(seedBase+99);
+  for(i=0;i<16;i++){
+    var a=r()*6.283,rad=Math.sqrt(r())*0.58;
+    var px=cx+Math.cos(a)*rad*rxT*0.85,py=cy+Math.sin(a)*rad*ryT*0.85;
+    var pr=rxT*(0.10+r()*0.17),ph1=r()*6.283,ph2=r()*6.283;
+    fc.beginPath();
+    for(var vi=0;vi<=28;vi++){
+      var va=vi/28*6.28318;
+      var vw=1+0.13*Math.sin(va*3+ph1)+0.08*Math.sin(va*5+ph2);
+      var vx=px+Math.cos(va)*pr*vw,vy=py+Math.sin(va)*pr*0.86*vw;
+      if(vi===0)fc.moveTo(vx,vy);else fc.lineTo(vx,vy);
+    }
+    fc.closePath();
+    var pg=fc.createRadialGradient(px-pr*0.32,py-pr*0.38,2,px,py,pr*1.15);
+    pg.addColorStop(0,rgba(mix(item.fill[0],"#ffffff",0.3),0.96));
+    pg.addColorStop(0.45,rgba(item.fill[0],0.94));
+    pg.addColorStop(0.82,rgba(item.fill[1],0.92));
+    pg.addColorStop(1,rgba(mix(item.fill[1],"#4a2a10",0.35),0.55));
+    fc.fillStyle=pg;fc.fill();
+    fc.save();fc.clip();
+    fc.fillStyle="rgba(255,255,255,0.5)";
+    fc.beginPath();fc.ellipse(px-pr*0.34,py-pr*0.4,pr*0.3,pr*0.16,-0.55,0,6.283);fc.fill();
+    for(var bi=0;bi<7;bi++){
+      var ba=r()*6.283,brad=Math.sqrt(r())*pr*0.7;
+      fc.globalAlpha=0.3+r()*0.45;fc.fillStyle="#ffffff";
+      fc.beginPath();
+      fc.ellipse(px+Math.cos(ba)*brad,py+Math.sin(ba)*brad*0.86,
+        1+r()*2.6,0.8+r()*1.6,-0.5,0,6.283);
+      fc.fill();
+    }
+    fc.globalAlpha=1;fc.restore();
+  }
+  shellCanvas=document.createElement("canvas");shellCanvas.width=texW;shellCanvas.height=texH;
+  var sc=shellCanvas.getContext("2d");
+  for(i=0;i<item.parts.length;i++)
+    drawPart(sc,item.parts[i],cx,cy,rxT,ryT,1,seedBase,null);
+  drawLabel(sc,cx,cy+ryT*0.16,rxT,0.96,labelIsDark());
+  texCanvas=document.createElement("canvas");texCanvas.width=texW;texCanvas.height=texH;
+  /* re-erase already-cracked shards (resize path) */
+  for(i=0;i<shards.length;i++)if(shards[i].state!=="intact")eraseShardTex(shards[i]);
+  compositeTex();
+  buildTriList();makeSprites();
+}
+function eraseShardTex(s){
+  if(!shellCanvas)return;
+  var sc=shellCanvas.getContext("2d");
+  var rxT=texW/(2*TX),ryT=texH/(2*TY),cx=texW/2,cy=texH/2;
+  sc.save();
+  sc.globalCompositeOperation="destination-out";
+  sc.beginPath();
+  for(var v=0;v<s.poly.length;v++){
+    var ux=s.hx+(s.poly[v].x-s.hx)*0.97,uy=s.hy+(s.poly[v].y-s.hy)*0.97;
+    var px=cx+ux*rxT,py=cy+uy*ryT;
+    if(v===0)sc.moveTo(px,py);else sc.lineTo(px,py);
+  }
+  sc.closePath();sc.fill();sc.restore();
+  texDirty=true;
+}
+function compositeTex(){
+  if(!texCanvas)return;
+  var tc=texCanvas.getContext("2d");
+  tc.clearRect(0,0,texW,texH);
+  tc.drawImage(fillCanvas,0,0);
+  tc.drawImage(shellCanvas,0,0);
+  texDirty=false;
+}
+
+/* ================= build / reset ================= */
+function buildPile(){
+  var r=mulberry(seedBase+5);
+  pile=[];
+  var n=item.pileN||40;
+  for(var k=0;k<n;k++){
+    var t=r(),px=bag.x+(t-0.5)*bag.w*0.86;
+    var edge=Math.abs(t-0.5)*2;
+    var py=bag.y+bag.h*(0.30+0.13*r())-edge*edge*bag.h*0.10;
+    pile.push({x:px,y:py,s:rand(1.2,3.6)*(1-edge*0.3),rot:r()*6.28,c:r()<0.72?0:1,seed:r()});
+  }
+  /* settled crumbs at the bag bottom never move: bake them once */
+  var pm=bag.w*0.15;
+  pileLayer=makeLayer(bag.x-bag.w/2-pm,bag.y-bag.h/2-pm,bag.w+2*pm,bag.h+2*pm);
+  var c=pileLayer.c;
+  for(var i=0;i<pile.length;i++){
+    var p=pile[i],pr=mulberry(Math.floor(p.seed*100000)+i);
+    c.save();c.translate(p.x,p.y);
+    c.globalAlpha=0.28;c.fillStyle="#6e4420";
+    c.beginPath();c.ellipse(p.s*0.3,p.s*0.75,p.s*1.05,p.s*0.42,0,0,6.283);c.fill();
+    c.rotate(p.rot);
+    c.globalAlpha=0.95;
+    var cg=c.createLinearGradient(-p.s,-p.s,p.s,p.s);
+    cg.addColorStop(0,mix(item.pile[p.c],"#ffffff",0.3));
+    cg.addColorStop(0.55,item.pile[p.c]);
+    cg.addColorStop(1,mix(item.pile[p.c],"#4a2c12",0.38));
+    c.fillStyle=cg;
+    c.beginPath();
+    for(var vi=0;vi<6;vi++){
+      var va=vi/6*6.283,vr=p.s*(0.62+pr()*0.5);
+      var vx=Math.cos(va)*vr,vy=Math.sin(va)*vr*0.78;
+      if(vi===0)c.moveTo(vx,vy);else c.lineTo(vx,vy);
+    }
+    c.closePath();c.fill();
+    c.globalAlpha=0.5;c.fillStyle="#ffffff";
+    c.beginPath();c.ellipse(-p.s*0.3,-p.s*0.36,p.s*0.34,p.s*0.18,-0.5,0,6.283);c.fill();
+    c.restore();
+  }
+  c.globalAlpha=1;
+}
+function buildItem(keepSeed){
+  item=ITEMS[idx];
+  if(!keepSeed)seedBase=Math.floor(Math.random()*100000);
+  var r=mulberry(seedBase);
+  integrity=100;crackAmt=0;burstDone=false;crackedCount=0;
+  goo=[];crumbs=[];ripples=[];dents=[];crackLines=[];pending=[];
+  pointers.clear();pinchPrev=null;
+  jelly={sx:1,sy:1,vx:0,vy:0,rot:0,vrot:0,breathe:0};
+  bagDents=[];
+  layout();
+  buildMesh();
+  /* shell shards: jittered grid in unit food space, with neighbours
+     so a crack can spread shard to shard from the fingertip */
+  shards=[];
+  var cols=13,rows=11,cw=2/cols,ch=2/rows,pts=[],kp=kindP();
+  var hardVar=0.92+((idx*37)%10)/55;
+  for(var gy=0;gy<=rows;gy++){pts.push([]);for(var gx=0;gx<=cols;gx++){
+    pts[gy].push({x:-1+gx*cw+(gx>0&&gx<cols?(r()-0.5)*cw*0.7:0),
+                  y:-1+gy*ch+(gy>0&&gy<rows?(r()-0.5)*ch*0.7:0)});
+  }}
+  var byKey={};
+  for(var j=0;j<rows;j++)for(var i=0;i<cols;i++){
+    var cx=-1+(i+0.5)*cw,cy=-1+(j+0.5)*ch;
+    if(!inSilhouette(cx,cy))continue;
+    var tone=r();
+    var s={i:i,j:j,poly:[pts[j][i],pts[j][i+1],pts[j+1][i+1],pts[j+1][i]],
+      hx:cx,hy:cy,x:cx,y:cy,vx:0,vy:0,rot:0,vrot:0,tone:tone,
+      stress:0,thresh:kp.hard*hardVar*(0.62+tone*0.75),
+      state:"intact",t:0,tilt:0,tiltV:0,seed:r()*6.28,neighbors:[]};
+    shards.push(s);byKey[i+","+j]=s;
+  }
+  shards.forEach(function(s){
+    [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].forEach(function(d){
+      var n=byKey[(s.i+d[0])+","+(s.j+d[1])];
+      if(n)s.neighbors.push(n);
+    });
+  });
+  buildPile();
+  buildTextures();
+  tugBagMesh();
+  updateHUD(true);
+  wake();
+}
+function inSilhouette(ux,uy){
+  for(var i=0;i<item.parts.length;i++){
+    var p=item.parts[i];
+    var dx=ux-p.x,dy=uy-p.y;
+    if(p.rot){var c=Math.cos(-p.rot),s=Math.sin(-p.rot);var tx=dx*c-dy*s;dy=dx*s+dy*c;dx=tx}
+    var d=(dx*dx)/(p.rx*p.rx)+(dy*dy)/(p.ry*p.ry);
+    if(p.t==="ring"){if(d<1&&d>p.hole*p.hole)return true}
+    else if(d<1)return true;
+  }
+  return false;
+}
+function updateHUD(reset){
+  document.getElementById("count").textContent=String(idx+1).padStart(2,"0")+" / 24";
+  document.getElementById("itemName").textContent=item.n;
+  if(reset)setHint(item.hint);
+}
+function vibrate(pat){if(vibeOn&&navigator.vibrate)try{navigator.vibrate(pat)}catch(e){}}
+
+/* ================= touch physics ================= */
+function spawnCrumbs(x,y,n){
+  for(var i=0;i<n;i++){
+    var cr;
+    if(crumbs.length>=64){cr=crumbs[crumbRing%crumbs.length];crumbRing++}
+    else{cr={};crumbs.push(cr)}
+    var a=Math.random()*6.283,sp=rand(30,190);
+    cr.x=x;cr.y=y;cr.vx=Math.cos(a)*sp;cr.vy=Math.sin(a)*sp-rand(40,130);
+    cr.r=rand(1.6,4.6);cr.rot=Math.random()*6.28;cr.vrot=rand(-9,9);
+    cr.tone=Math.random();cr.settled=false;cr.seed=Math.random()*10;
+    cr.col=mix(item.shell[0],item.shell[2],cr.tone);
+  }
+}
+function spawnGoo(x,y,vx,vy){
+  var p;
+  if(goo.length>=90){p=goo[gooRing%goo.length];gooRing++}
+  else{p={};goo.push(p)}
+  p.x=x;p.y=y;p.vx=(vx||0)*0.35+rand(-12,12);p.vy=(vy||0)*0.35+rand(-6,16);
+  p.r=rand(5,9);p.maxR=rand(13,24);p.seed=Math.random()*6.28;p.ang=0;p.stretch=1;
+}
+function addDent(ux,uy,depth){
+  var d={x:ux,y:uy,r:kindP().dentR,depth:depth};
+  dents.push(d);
+  if(dents.length>26){
+    /* drop the shallowest old pit */
+    var mi=0;
+    for(var i=1;i<dents.length-1;i++)if(dents[i].depth<dents[mi].depth)mi=i;
+    dents.splice(mi,1);
+  }
+  return d;
+}
+/* elastic impulse on mesh vertices near a screen point */
+function meshImpulse(x,y,radius,amount,dirx,diry){
+  for(var i=0;i<mesh.length;i++){
+    var v=mesh[i];
+    var sx=food.x+(v.hx+v.px)*food.rx,sy=food.y+(v.hy+v.py)*food.ry;
+    var dx=sx-x,dy=sy-y,d2=dx*dx+dy*dy;
+    if(d2>radius*radius||d2<0.0001)continue;
+    var d=Math.sqrt(d2);
+    var f=Math.exp(-(d/radius)*(d/radius)*1.8)*amount;
+    if(dirx!==undefined){v.vx+=dirx*f;v.vy+=diry*f}
+    else{v.vx+=dx/d*f;v.vy+=dy/d*f}
+  }
+}
+/* finger presses: centre sinks (plastic, stays), ring of material is
+   pushed outward and bulges; dragging smears material along the finger */
+function deformMesh(pt,dt){
+  var kp=kindP(),R=kp.dentR*food.rx;
+  var fx=pt.lx!==undefined?pt.lx:pt.x,fy=pt.ly!==undefined?pt.ly:pt.y;
+  var dragx=pt.velx*dt/food.rx,dragy=pt.vely*dt/food.ry;
+  for(var i=0;i<mesh.length;i++){
+    var v=mesh[i];
+    var sx=food.x+(v.hx+v.px)*food.rx,sy=food.y+(v.hy+v.py)*food.ry;
+    var dx=sx-fx,dy=sy-fy,maxD=R*2.1,d2=dx*dx+dy*dy;
+    if(d2>maxD*maxD)continue;
+    var d=Math.sqrt(d2);
+    var u=d/R;
+    var centre=Math.exp(-u*u*1.7);
+    var ring=u*Math.exp(1-u*u);           /* peaks around u=0.7 */
+    if(d>0.01){
+      var push=kp.push*pt.pressureVal*dt*ring*0.45;
+      v.px+=dx/d*push;v.py+=dy/d*push*(food.rx/food.ry)*0.85;
+    }
+    /* material sticks to the bag under the finger and smears */
+    v.px+=dragx*centre*0.34;
+    v.py+=dragy*centre*0.34;
+    capPlastic(v);
+    /* slight elastic give while pressing */
+    v.vx+=dragx*centre*1.4;v.vy+=dragy*centre*1.4;
+  }
+}
+function stressShards(x,y,pressure,speedNorm,dt,impulse){
+  var kp=kindP(),R=kp.dentR*food.rx*0.95;
+  var ux=(x-food.x)/food.rx,uy=(y-food.y)/food.ry,lim=kp.dentR*1.5+0.12;
+  for(var i=0;i<shards.length;i++){
+    var s=shards[i];
+    if(s.state!=="intact"&&s.state!=="flap")continue;
+    if(Math.abs(s.hx-ux)>lim||Math.abs(s.hy-uy)>lim)continue;
+    sampleDispInto(s.hx,s.hy,dispTmp);
+    var dx=food.x+(s.hx+dispTmp.x)*food.rx-x;
+    var dy=food.y+(s.hy+dispTmp.y)*food.ry-y;
+    var maxD=R*1.35,d2=dx*dx+dy*dy;
+    if(d2>maxD*maxD)continue;
+    var u=Math.sqrt(d2)/R;
+    var centre=Math.exp(-u*u*2.1);
+    var rim=u*Math.exp(1-u*u);            /* shell bends hardest at dent rim */
+    var rate=kp.crack*pressure*(centre+rim*0.55)*Math.exp(-u*u*0.55)*(0.7+speedNorm*0.9);
+    s.stress+=impulse?rate*impulse:rate*dt;
+    if(s.stress>=s.thresh)crackShard(s,pressure,x,y);
+  }
+}
+function crackShard(s,pressure,fx,fy){
+  var kp=kindP();
+  var first=s.state==="intact";
+  if(first){
+    crackedCount++;
+    makeShardSprite(s);   /* capture the real surface texture first */
+    eraseShardTex(s);
+    sampleDispInto(s.hx,s.hy,dispTmp);
+    s.x=s.hx+dispTmp.x;s.y=s.hy+dispTmp.y;
+    /* crack lines run out to the neighbours still holding on */
+    s.neighbors.forEach(function(n){
+      if(n.state==="intact"&&(n.i===s.i||n.j===s.j)&&crackLines.length<90)
+        crackLines.push({x1:s.hx,y1:s.hy,x2:n.hx,y2:n.hy,a:1});
+      /* stress wave: orthogonal neighbours take a hit a beat later */
+      if(n.state==="intact"&&(n.i===s.i||n.j===s.j))
+        pending.push({t:time+rand(0.03,0.15),shard:n,
+          amt:n.thresh*(0.10+pressure*0.13)*rand(0.7,1.3)});
+    });
+  }
+  var sp=toScreen(s.x,s.y);
+  spawnCrumbs(sp.x,sp.y,Math.round(3+pressure*5));
+  if(Math.random()<0.45)spawnGoo(sp.x,sp.y,0,30);
+  crackSndAcc+=0.5+pressure;
+  vibeAcc+=0.5+pressure*0.9;
+  meshImpulse(sp.x,sp.y,food.rx*0.4,0.55);
+  var fallProb=kp.fall*(0.55+pressure*0.65);
+  if(s.state==="flap"||Math.random()<fallProb){
+    s.state="lift";s.t=0;
+    var outx=s.hx,outy=s.hy,om=Math.hypot(outx,outy)||1;
+    s.vx=outx/om*rand(0.08,0.3)+(fx?(sp.x-fx)/food.rx*0.35:0);
+    s.vy=outy/om*rand(0.02,0.18)-rand(0.15,0.4);
+    s.vrot=rand(-2.4,2.4);
+  }else{
+    /* hinged flap: lifts on one edge, wobbles, may tear off later */
+    s.state="flap";s.tiltV+=rand(2.5,4.5);
+    s.stress=s.thresh*0.45;
+  }
+}
+function impactAt(x,y,amount){
+  stressShards(x,y,amount,0.4,0,0.34);
+  meshImpulse(x,y,kindP().dentR*food.rx*1.5,0.9);
+}
+function applyPinch(a,b,dt){
+  var ax0=a.lx!==undefined?a.lx:a.x,ay0=a.ly!==undefined?a.ly:a.y;
+  var bx0=b.lx!==undefined?b.lx:b.x,by0=b.ly!==undefined?b.ly:b.y;
+  var midx=(ax0+bx0)/2,midy=(ay0+by0)/2;
+  var dist=Math.hypot(bx0-ax0,by0-ay0);
+  if(!pinchPrev){pinchPrev={dist:dist};return}
+  var delta=dist-pinchPrev.dist;
+  pinchPrev.dist=dist;
+  if(Math.abs(delta)<0.4)return;
+  var ax=(bx0-ax0)/(dist||1),ay=(by0-ay0)/(dist||1);
+  var rate=delta/food.rx;                 /* + pull apart, - pinch in */
+  var reach=Math.max(dist*0.62,kindP().dentR*food.rx);
+  for(var i=0;i<mesh.length;i++){
+    var v=mesh[i];
+    var sx=food.x+(v.hx+v.px)*food.rx,sy=food.y+(v.hy+v.py)*food.ry;
+    var rx=sx-midx,ry=sy-midy,maxD2=reach*1.7,d2=rx*rx+ry*ry;
+    if(d2>maxD2*maxD2)continue;
+    var d=Math.sqrt(d2);
+    var fall=Math.exp(-(d/reach)*(d/reach)*1.3);
+    var along=(rx*ax+ry*ay)/food.rx;
+    var perp=(rx*-ay+ry*ax)/food.rx;
+    /* stretch / compress along the finger axis, bulge sideways on pinch */
+    v.px+=(ax*along*rate*0.55-ay*perp*rate*0.38)*fall;
+    v.py+=(ay*along*rate*0.55+ax*perp*rate*0.38)*fall*(food.rx/food.ry)*0.85;
+    capPlastic(v);
+    v.vx+=ax*rate*fall*0.8;v.vy+=ay*rate*fall*0.8;
+  }
+  var p=clamp(Math.abs(delta)/14,0.15,1.1);
+  if(delta<0){
+    /* squeezing: filling bulges up between the fingers */
+    var mu=toUnit(midx,midy);
+    if(insideFood(midx,midy,20)){
+      var dnt=null;
+      for(var di2=dents.length-1;di2>=0;di2--){
+        if(Math.hypot(dents[di2].x-mu.x,dents[di2].y-mu.y)<0.18){dnt=dents[di2];break}
+      }
+      if(!dnt){dnt=addDent(mu.x,mu.y,0.3);dnt.r=kindP().dentR*0.85}
+      dnt.depth=Math.min(1,dnt.depth+dt*p*1.4);
+      stressShards(midx,midy,p,0.3,dt*1.2,0);
+      if(crackedCount>2&&Math.random()<0.7)spawnGoo(midx,midy,0,-20);
+    }
+  }else{
+    /* pulling apart tears the shell along the line between fingers */
+    stressShards(midx,midy,p*0.8,0.5,dt*1.0,0);
+  }
+  if(Math.abs(delta)>2.5){
+    AudioSys.microCrack(p,item.kind);
+    if(Math.abs(delta)>7)AudioSys.microCrack(p*0.85,item.kind);
+  }
+  var now=performance.now();
+  if(now-lastSquishSnd>220){lastSquishSnd=now;AudioSys.squish(p,item.kind)}
+  if(now-lastCrinkleSnd>260){lastCrinkleSnd=now;AudioSys.dragCrinkle(p)}
+  vibeAcc+=p*0.35;
+}
+function applyTouch(dt){
+  var anyPress=false,pts=[],rustleLvl=0,gooLvl=0;
+  pointers.forEach(function(pt){
+    if(pt.velx===undefined){pt.velx=0;pt.vely=0;pt.speed=0;pt.dent=null;pt.pressureVal=0}
+    if(pt.crackAcc===undefined){pt.crackAcc=0;pt.still=0}
+    if(pt.kbd){
+      pt.x=food.x+Math.cos(time*3.1)*food.rx*0.42;
+      pt.y=food.y+Math.sin(time*4.3)*food.ry*0.4;
+    }
+    var ivx=(pt.x-pt.px)/Math.max(dt,0.001),ivy=(pt.y-pt.py)/Math.max(dt,0.001);
+    pt.velx=lerp(pt.velx,ivx,0.55);pt.vely=lerp(pt.vely,ivy,0.55);
+    pt.speed=Math.hypot(pt.velx,pt.vely);
+    pt.px=pt.x;pt.py=pt.y;
+    var loc=bagLocal(pt.x,pt.y);pt.lx=loc.x;pt.ly=loc.y;
+    /* pressure grows the longer you hold, spikes when you move fast,
+       and follows real touch pressure where the device reports it */
+    var hold=time-pt.downAt;
+    var speedNorm=clamp(pt.speed/900,0,1);
+    var target=clamp(0.34+hold*0.5+speedNorm*0.5+(pt.pressure>0?pt.pressure*0.45:0),0,1.3);
+    pt.pressureVal+=(target-pt.pressureVal)*Math.min(1,dt*10);
+    pt.depth=pt.pressureVal;
+    pt.speedNorm=speedNorm;
+    pts.push(pt);
+    /* --- sound drive: dense micro-fractures while pressing/dragging,
+       fading out when the finger holds still, surging when it moves --- */
+    if(pt.speed<55)pt.still+=dt;else pt.still=0;
+    var stillFade=Math.exp(-pt.still*2.1);
+    var pressPulse=Math.exp(-hold*1.7);       /* first press crackles, then settles */
+    var drive=pt.pressureVal*(0.22*stillFade+speedNorm*1.55+0.6*pressPulse);
+    var exposed0=crackedCount/Math.max(1,shards.length);
+    if(insideBag(pt.x,pt.y))
+      rustleLvl=Math.max(rustleLvl,clamp((0.10+speedNorm*0.95)*pt.pressureVal*
+        (0.35+0.65*Math.max(stillFade,pressPulse)),0,1));
+    if(!insideFood(pt.lx,pt.ly,34))return;
+    anyPress=true;
+    var baseRate=item.kind==="crisp"?34:(item.kind==="choco"?23:(item.kind==="jelly"?10:9));
+    var rate=baseRate*drive*(exposed0>0.7?0.45:1);
+    pt.crackAcc+=dt*Math.min(rate,58)*(0.55+Math.random()*0.9);
+    var spawned=0;
+    while(pt.crackAcc>=1&&spawned<3){
+      pt.crackAcc-=1;spawned++;
+      AudioSys.microCrack(clamp(pt.pressureVal*(0.55+speedNorm*0.7),0.15,1.25),item.kind);
+    }
+    if(pt.crackAcc>2)pt.crackAcc=2;
+    gooLvl=Math.max(gooLvl,clamp(exposed0*1.5*pt.pressureVal*
+      (0.25+speedNorm*1.1+0.4*pressPulse),0,1));
+    var kp=kindP(),u=toUnit(pt.lx,pt.ly);
+    /* permanent pit: deepen under the finger, leave a trail when dragging */
+    if(!pt.dent)pt.dent=addDent(u.x,u.y,0.22);
+    var dd=Math.hypot(u.x-pt.dent.x,(u.y-pt.dent.y)*(food.ry/food.rx));
+    if(dd>kp.dentR*0.42){
+      pt.dent.depth*=0.94;                 /* pit stays behind */
+      pt.dent=addDent(u.x,u.y,clamp(pt.dent.depth*0.72,0.18,0.9));
+    }else{
+      pt.dent.x=lerp(pt.dent.x,u.x,0.35);
+      pt.dent.y=lerp(pt.dent.y,u.y,0.35);
+    }
+    pt.dent.depth+=(1-pt.dent.depth)*Math.min(1,dt*kp.dent*pt.pressureVal*1.6);
+    deformMesh(pt,dt);
+    stressShards(pt.lx,pt.ly,pt.pressureVal,speedNorm,dt,0);
+    /* filling squeezes out and smears along the drag */
+    var exposed=crackedCount/Math.max(1,shards.length);
+    if(exposed>0.06&&Math.random()<dt*kp.goo*(4+speedNorm*20)*pt.pressureVal){
+      spawnGoo(pt.lx+rand(-14,14),pt.ly+rand(-12,12),pt.velx,pt.vely);
+      var now=performance.now();
+      if(now-lastSquishSnd>260&&Math.random()<0.65){
+        lastSquishSnd=now;AudioSys.squelch(pt.pressureVal);
+      }
+    }
+    if(item.kind==="soft"&&pt.speed>260){
+      var now2=performance.now();
+      if(now2-lastStretchSnd>420){lastStretchSnd=now2;AudioSys.stretch(speedNorm)}
+    }
+    /* plastic bag crinkles with drag speed */
+    if(pt.speed>140){
+      var now3=performance.now();
+      if(now3-lastCrinkleSnd>280+(1-speedNorm)*240&&Math.random()<0.6){
+        lastCrinkleSnd=now3;AudioSys.dragCrinkle(0.25+speedNorm*0.75);
+      }
+    }
+    /* smear existing filling */
+    for(var g=0;g<goo.length;g++){
+      var gp=goo[g],gx=gp.x-pt.lx,gy=gp.y-pt.ly,gd=Math.hypot(gx,gy);
+      if(gd<58){
+        var gf=(1-gd/58)*pt.pressureVal;
+        gp.vx+=pt.velx*gf*dt*7+gx/(gd+1)*gf*1.6;
+        gp.vy+=pt.vely*gf*dt*7+gy/(gd+1)*gf*1.6;
+        gp.r=Math.min(gp.maxR,gp.r+dt*3.4*gf);
+      }
+    }
+  });
+  if(pts.length>=2)applyPinch(pts[0],pts[1],dt);
+  else pinchPrev=null;
+  AudioSys.setBeds(rustleLvl,gooLvl);
+  pressGlow+=((anyPress?1:0)-pressGlow)*Math.min(1,dt*7);
+  /* delayed stress wave from cracked shards */
+  for(var pi=pending.length-1;pi>=0;pi--){
+    if(time>=pending[pi].t){
+      var ev=pending.splice(pi,1)[0];
+      if(ev.shard.state==="intact"){
+        ev.shard.stress+=ev.amt;
+        if(ev.shard.stress>=ev.shard.thresh)crackShard(ev.shard,0.55,0,0);
+      }
+    }
+  }
+  var frac=crackedCount/Math.max(1,shards.length);
+  crackAmt=frac;
+  var dentTotal=0;
+  for(var di=0;di<dents.length;di++)dentTotal+=dents[di].depth;
+  integrity=clamp(100*(1-frac*0.88-Math.min(0.12,dentTotal*0.012)),0,100);
+  if((frac>=0.82||integrity<=7)&&!burstDone){
+    burstDone=true;
+    setHint("捏爆啦！点「下一个」继续，或者重捏再来一次");
+    AudioSys.burst();vibrate([25,40,35,40,60]);
+    spawnCrumbs(food.x,food.y,42);
+    for(var bi=0;bi<14;bi++){
+      var ba=Math.random()*6.283;
+      spawnGoo(food.x+Math.cos(ba)*food.rx*rand(0.1,0.6),
+               food.y+Math.sin(ba)*food.ry*rand(0.1,0.6),
+               Math.cos(ba)*rand(60,220),Math.sin(ba)*rand(40,160)-60);
+    }
+    meshImpulse(food.x,food.y,food.rx*1.1,1.6);
+    jelly.vy-=0.05;
+  }else if(!burstDone){
+    if(frac>0.55)setHint("双指捏合挤一挤，拖动涂抹内馅");
+    else if(frac>0.18)setHint("坑会留下来，换个位置接着捏");
+    else if(frac>0.03||dentTotal>0.8)setHint("按住慢慢压，或用双指捏");
+  }
+  /* flush clustered crack sound + vibration: a big piece breaking
+     earns one loud snap, smaller clusters a spray of micro ticks */
+  var nowMs=performance.now();
+  if(crackSndAcc>0&&nowMs-lastCrackSnd>48){
+    lastCrackSnd=nowMs;
+    if(crackSndAcc>=2.4)AudioSys.crack(clamp(crackSndAcc/3.4,0.5,1.2),item.kind);
+    else AudioSys.crackle(clamp(crackSndAcc/2.0,0.25,1.2),kindP().hard,item.kind);
+    crackSndAcc=0;
+  }
+  if(vibeAcc>0&&nowMs-lastVibe>90){
+    lastVibe=nowMs;
+    vibrate(Math.round(clamp(6+vibeAcc*13,6,48)));
+    vibeAcc=0;
+  }
+}
+
+/* ================= interaction ================= */
+canvas.addEventListener("pointerdown",function(e){
+  e.preventDefault();AudioSys.init();
+  if(canvas.setPointerCapture)try{canvas.setPointerCapture(e.pointerId)}catch(err){}
+  var pt={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,depth:0,
+    velx:0,vely:0,speed:0,speedNorm:0,pressureVal:0.3,
+    pressure:e.pressure||0,downAt:time,dent:null};
+  pointers.set(e.pointerId,pt);
+  /* fingertip dent + pull anchor: dragging stretches the whole bag */
+  bagDents.push({id:e.pointerId,x:e.clientX,y:e.clientY,tx:e.clientX,ty:e.clientY,
+    ox:e.clientX,oy:e.clientY,pullx:0,pully:0,
+    vx:0,vy:0,depth:0.12,dv:0,tdepth:0.5,velx:0,vely:0,active:true});
+  wake();
+  ripples.push({x:e.clientX,y:e.clientY,r:6,a:0.5});
+  var inside=insideFood(e.clientX,e.clientY,26);
+  AudioSys.crinkle(inside?0.8:0.45);
+  if(inside){
+    var u=toUnit(e.clientX,e.clientY);
+    pt.dent=addDent(u.x,u.y,0.26);
+    impactAt(e.clientX,e.clientY,0.85);
+    AudioSys.crackle(0.75,kindP().hard,item.kind);
+    AudioSys.squish(0.55,item.kind);
+    jelly.vy-=0.014;
+    jelly.vrot+=((e.clientX-food.x)/food.rx)*0.004;
+    vibrate(10);
+  }
+});
+canvas.addEventListener("pointermove",function(e){
+  var pt=pointers.get(e.pointerId);if(!pt)return;
+  e.preventDefault();
+  pt.x=e.clientX;pt.y=e.clientY;
+  wake();
+  if(e.pressure)pt.pressure=e.pressure;
+});
+function endPointer(e){
+  var pt=pointers.get(e.pointerId);if(!pt)return;
+  pointers.delete(e.pointerId);
+  if(pointers.size===0)AudioSys.setBeds(0,0);
+  wake();
+  pinchPrev=null;
+  /* pit stays; only a light jelly rebound */
+  if(pt.dent)pt.dent.depth*=0.95;
+  meshImpulse(pt.x,pt.y,kindP().dentR*food.rx*1.6,0.55*(pt.depth||0.4));
+  jelly.vy+=0.022*(pt.depth||0.4)+0.006;
+  /* release: dent and bag outline spring back with a soft overshoot */
+  for(var bdi=0;bdi<bagDents.length;bdi++)
+    if(bagDents[bdi].id===e.pointerId)bagDents[bdi].active=false;
+  if(pt.depth>0.3){AudioSys.pop(pt.depth*0.8);vibrate(7)}
+  ripples.push({x:pt.x,y:pt.y,r:10,a:0.38});
+}
+canvas.addEventListener("pointerup",endPointer);
+canvas.addEventListener("pointercancel",endPointer);
+canvas.addEventListener("contextmenu",function(e){e.preventDefault()});
+
+function step(dt){
+  applyTouch(dt);
+  /* mesh elastic wobble around the permanent plastic shape */
+  var kp=kindP(),k=item.kind==="jelly"?68:105;
+  meshEnergy=0;
+  for(var i=0;i<mesh.length;i++){
+    var v=mesh[i];
+    v.vx+=(-v.ex*k-v.vx*kp.damp)*dt;
+    v.vy+=(-v.ey*k-v.vy*kp.damp)*dt;
+    v.ex+=v.vx*dt;v.ey+=v.vy*dt;
+    var en=Math.abs(v.ex)+Math.abs(v.ey)+Math.abs(v.vx)*0.12+Math.abs(v.vy)*0.12;
+    if(en>meshEnergy)meshEnergy=en;
+  }
+  var gk=52,gd=6.5;
+  jelly.vx+=(-(jelly.sx-1)*gk-jelly.vx*gd)*dt;
+  jelly.vy+=(-(jelly.sy-1)*gk-jelly.vy*gd)*dt;
+  jelly.sx+=jelly.vx*dt;jelly.sy+=jelly.vy*dt;
+  jelly.vrot+=(-jelly.rot*46-jelly.vrot*5.5)*dt;
+  jelly.rot+=jelly.vrot*dt;
+  jelly.breathe=0;
+  /* ---- living bag: fingertip dents + outline spring mesh ----
+     Each fingertip owns a surface dent whose centre lags elastically,
+     and a pull vector from where it landed. Dragging stretches the
+     film: the anchor slips once the pull grows, like real plastic
+     sliding under a finger. On release everything springs back. */
+  var seenDent={};
+  pointers.forEach(function(pt,pid){
+    var d=null,i;
+    for(i=0;i<bagDents.length;i++)if(bagDents[i].id===pid)d=bagDents[i];
+    if(!d){
+      d={id:pid,x:pt.x,y:pt.y,tx:pt.x,ty:pt.y,ox:pt.x,oy:pt.y,pullx:0,pully:0,vx:0,vy:0,
+         depth:0.1,dv:0,tdepth:0.5,velx:0,vely:0,active:true};
+      bagDents.push(d);
+    }
+    d.active=true;d.tx=pt.x;d.ty=pt.y;
+    d.tdepth=insideBag(pt.x,pt.y)?clamp(pt.pressureVal||pt.depth||0.45,0.18,1.15):0.12;
+    d.velx=pt.velx||0;d.vely=pt.vely||0;
+    seenDent[pid]=true;
+  });
+  for(var bdi=bagDents.length-1;bdi>=0;bdi--){
+    var bd=bagDents[bdi];
+    if(bd.active&&!seenDent[bd.id])bd.active=false;
+    if(bd.active){
+      /* pull from the landing point, anchor slipping past ~88px */
+      var pdx=bd.tx-bd.ox,pdy=bd.ty-bd.oy,pmag=Math.hypot(pdx,pdy);
+      if(pmag>88){
+        var slip=(pmag-88)*Math.min(1,dt*6.5);
+        bd.ox+=pdx/pmag*slip;bd.oy+=pdy/pmag*slip;
+        pdx=bd.tx-bd.ox;pdy=bd.ty-bd.oy;pmag=Math.hypot(pdx,pdy);
+      }
+      if(pmag>108){pdx*=108/pmag;pdy*=108/pmag}
+      bd.pullx=pdx;bd.pully=pdy;
+      /* film stretch: centre chases the finger with elastic lag */
+      bd.vx+=((bd.tx-bd.x)*210-bd.vx*23)*dt;
+      bd.vy+=((bd.ty-bd.y)*210-bd.vy*23)*dt;
+      bd.x+=bd.vx*dt;bd.y+=bd.vy*dt;
+      bd.dv+=((bd.tdepth-bd.depth)*170-bd.dv*21)*dt;
+      bd.depth+=bd.dv*dt;
+    }else{
+      /* elastic recovery: depth rebounds past flat, then settles */
+      bd.dv+=((-bd.depth)*135-bd.dv*8.5)*dt;
+      bd.depth+=bd.dv*dt;
+      bd.x+=bd.vx*dt;bd.y+=bd.vy*dt;
+      var bdecay=Math.pow(0.015,dt);
+      bd.vx*=bdecay;bd.vy*=bdecay;bd.velx*=bdecay;bd.vely*=bdecay;
+      if(Math.abs(bd.depth)<0.014&&Math.abs(bd.dv)<0.06){bagDents.splice(bdi,1);continue}
+    }
+    bd.depth=clamp(bd.depth,-0.28,1.28);
+  }
+  updateBagMesh(dt);
+  /* shell pieces: flap -> lift -> fall -> settle in the bag bottom */
+  var floorU=(bag.y+bag.h*0.40-food.y)/food.ry;
+  for(var si=0;si<shards.length;si++){
+    var s=shards[si];
+    if(s.state==="flap"){
+      s.tiltV+=((0.55-s.tilt)*38-s.tiltV*4.5)*dt;
+      s.tilt+=s.tiltV*dt;
+      sampleDispInto(s.hx,s.hy,dispTmp);
+      s.x=s.hx+dispTmp.x;s.y=s.hy+dispTmp.y;
+    }else if(s.state==="lift"){
+      s.t+=dt;
+      s.tilt+=(0.92-s.tilt)*Math.min(1,dt*9);
+      s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=s.vrot*dt;
+      s.vx*=0.94;s.vy*=0.94;
+      if(s.t>kp.lift)s.state="fall";
+    }else if(s.state==="fall"){
+      s.vy+=8.5*dt;
+      s.vx+=Math.sin(time*9+s.seed)*0.35*dt;
+      s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=s.vrot*dt;
+      s.tilt+=(0.35+Math.sin(time*7+s.seed)*0.18-s.tilt)*Math.min(1,dt*6);
+      var rest=floorU-((s.seed*37)%14)/food.ry;
+      if(s.y>rest){
+        s.y=rest;s.vy*=-0.2;s.vx*=0.55;s.vrot*=0.4;
+        if(Math.abs(s.vy)<0.35)s.state="settled";
+      }
+      s.x=clamp(s.x,-1.05,1.05);
+    }else if(s.state==="settled"){
+      s.tilt+=(0.78-s.tilt)*Math.min(1,dt*5);
+      s.rot+=(Math.round(s.rot/3.1416)*3.1416-s.rot)*Math.min(1,dt*4);
+    }
+  }
+  for(var g=0;g<goo.length;g++){
+    var p=goo[g];
+    p.vx*=Math.pow(0.06,dt);p.vy*=Math.pow(0.06,dt);
+    p.vy+=10*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.r+=(p.maxR-p.r)*dt*0.5;
+    var spd=Math.hypot(p.vx,p.vy);
+    if(spd>24){p.ang=Math.atan2(p.vy,p.vx);p.stretch=1+clamp(spd/320,0,0.85)}
+    else p.stretch+=(1-p.stretch)*Math.min(1,dt*3);
+    p.x=clamp(p.x,bag.x-bag.w*0.45,bag.x+bag.w*0.45);
+    p.y=clamp(p.y,bag.y-bag.h*0.44,bag.y+bag.h*0.45);
+    if(p.y>=bag.y+bag.h*0.45-0.01&&p.vy>0)p.vy=0;
+    if(Math.abs(p.x-bag.x)>=bag.w*0.45-0.01)p.vx=0;
+  }
+  for(var c=0;c<crumbs.length;c++){
+    var cr=crumbs[c];if(cr.settled)continue;
+    cr.vy+=760*dt;cr.x+=cr.vx*dt;cr.y+=cr.vy*dt;cr.rot+=cr.vrot*dt;
+    var fl=bag.y+bag.h*0.425-((cr.seed*7)%10);
+    if(cr.y>fl){cr.y=fl;cr.vy*=-0.32;cr.vx*=0.62;cr.vrot*=0.45;
+      if(Math.abs(cr.vy)<34)cr.settled=true}
+    if(cr.x<bag.x-bag.w*0.46){cr.x=bag.x-bag.w*0.46;cr.vx*=-0.5}
+    if(cr.x>bag.x+bag.w*0.46){cr.x=bag.x+bag.w*0.46;cr.vx*=-0.5}
+  }
+  for(var r=ripples.length-1;r>=0;r--){
+    ripples[r].r+=dt*150;ripples[r].a-=dt*1.5;
+    if(ripples[r].a<=0)ripples.splice(r,1);
+  }
+  for(var cl=crackLines.length-1;cl>=0;cl--){
+    crackLines[cl].a-=dt*0.45;
+    if(crackLines[cl].a<=0.12)crackLines.splice(cl,1);
+  }
+}
+
+/* ================= living bag mesh =================
+   Grid of film points over the bag. Home springs + neighbour springs
+   keep the pillow shape; fingertips pull nearby film toward their
+   drag vector and pressing bulges the sides out, so the outline,
+   seal and corners stretch and twist. Release = under-damped spring
+   back to rest with a visible wobble. Displacement is sampled
+   bilinearly to warp the outline, gloss layers and the food. */
+function buildBagMesh(){
+  bagMesh=[];bagEnergy=0;
+  for(var j=0;j<BMY;j++)for(var i=0;i<BMX;i++){
+    var nx=i/(BMX-1)*2-1,ny=j/(BMY-1)*2-1;
+    var hx=bag.x+nx*bag.w/2,hy=bag.y+ny*bag.h/2;
+    bagMesh.push({hx:hx,hy:hy,x:hx,y:hy,vx:0,vy:0,fx:0,fy:0,nx:nx,ny:ny});
+  }
+}
+function tugBagMesh(){
+  /* a fresh bag settles: corners and sides wobble into place */
+  for(var i=0;i<bagMesh.length;i++){
+    var v=bagMesh[i],edge=Math.max(Math.abs(v.nx),Math.abs(v.ny));
+    v.vx+=Math.sin(v.ny*2.3+0.6)*22*edge;
+    v.vy+=Math.cos(v.nx*2.1)*16*edge;
+  }
+  bagEnergy=1;wake();
+}
+function sampleBagDisp(x,y,out){
+  var fx=clamp((x-(bag.x-bag.w/2))/bag.w*(BMX-1),0,BMX-1.001);
+  var fy=clamp((y-(bag.y-bag.h/2))/bag.h*(BMY-1),0,BMY-1.001);
+  var i=Math.floor(fx),j=Math.floor(fy),tx=fx-i,ty=fy-j;
+  var a=bagMesh[j*BMX+i],b=bagMesh[j*BMX+i+1],c=bagMesh[(j+1)*BMX+i],d=bagMesh[(j+1)*BMX+i+1];
+  out.x=lerp(lerp(a.x-a.hx,b.x-b.hx,tx),lerp(c.x-c.hx,d.x-d.hx,tx),ty);
+  out.y=lerp(lerp(a.y-a.hy,b.y-b.hy,tx),lerp(c.y-c.hy,d.y-d.hy,tx),ty);
+  return out;
+}
+function updateBagMesh(dt){
+  if(!bagMesh.length)return;
+  var active=[];
+  for(var di=0;di<bagDents.length;di++)if(bagDents[di].active)active.push(bagDents[di]);
+  if(!active.length&&bagEnergy<0.35){
+    if(bagEnergy!==0){buildBagMesh()}
+    return;
+  }
+  var R=bag.w*0.38,sub=2,h=dt/sub,step,i,j,v;
+  for(step=0;step<sub;step++){
+    for(i=0;i<bagMesh.length;i++){
+      v=bagMesh[i];
+      v.fx=(v.hx-v.x)*74;v.fy=(v.hy-v.y)*74;
+    }
+    /* neighbour springs carry a local pull out to edges and corners */
+    for(j=0;j<BMY;j++)for(i=0;i<BMX;i++){
+      v=bagMesh[j*BMX+i];
+      if(i<BMX-1){
+        var r=bagMesh[j*BMX+i+1];
+        var ex=((r.x-v.x)-(r.hx-v.hx))*250,ey=((r.y-v.y)-(r.hy-v.hy))*250;
+        v.fx+=ex;v.fy+=ey;r.fx-=ex;r.fy-=ey;
+      }
+      if(j<BMY-1){
+        var dn=bagMesh[(j+1)*BMX+i];
+        var ex2=((dn.x-v.x)-(dn.hx-v.hx))*250,ey2=((dn.y-v.y)-(dn.hy-v.hy))*250;
+        v.fx+=ex2;v.fy+=ey2;dn.fx-=ex2;dn.fy-=ey2;
+      }
+    }
+    for(di=0;di<active.length;di++){
+      var d=active[di];
+      var press=clamp(d.depth*1.5,0.25,1.1);
+      for(i=0;i<bagMesh.length;i++){
+        v=bagMesh[i];
+        var dx=v.hx-d.x,dy=v.hy-d.y;
+        var g=Math.exp(-(dx*dx+dy*dy)/(R*R));
+        var edge=Math.max(Math.abs(v.nx),Math.abs(v.ny));
+        /* desired displacement: drag pull near the finger, film
+           gathering into the dent, sides bulging out under pressure */
+        var desx=d.pullx*0.52*g-dx*0.055*d.depth*g+v.nx*13*d.depth*edge*edge;
+        var desy=d.pully*0.52*g-dy*0.055*d.depth*g+v.ny*10*d.depth*edge*edge;
+        var k=270*(0.22+0.78*g)*press;
+        v.fx+=(desx-(v.x-v.hx))*k;
+        v.fy+=(desy-(v.y-v.hy))*k;
+      }
+    }
+    var dampF=Math.exp(-(active.length?3.4:2.55)*h);
+    for(i=0;i<bagMesh.length;i++){
+      v=bagMesh[i];
+      v.vx=(v.vx+v.fx*h)*dampF;v.vy=(v.vy+v.fy*h)*dampF;
+      v.x+=v.vx*h;v.y+=v.vy*h;
+      var ddx=v.x-v.hx,ddy=v.y-v.hy,dm=Math.hypot(ddx,ddy);
+      if(dm>66){v.x=v.hx+ddx/dm*66;v.y=v.hy+ddy/dm*66}
+    }
+  }
+  bagEnergy=0;
+  for(i=0;i<bagMesh.length;i++){
+    v=bagMesh[i];
+    var en=Math.abs(v.x-v.hx)+Math.abs(v.y-v.hy)+Math.abs(v.vx)*0.06+Math.abs(v.vy)*0.06;
+    if(en>bagEnergy)bagEnergy=en;
+  }
+}
+/* Blit a pre-rendered layer through a triangle mesh displaced by the
+   bag deformation: adjacent triangles share exact edges, so the
+   semi-transparent film texture stretches with no tile seams. */
+var warpGrid=new Float32Array(256);
+function drawLayerWarped(L,cols,rows,factor){
+  if(!L)return;
+  if(bagEnergy<0.35&&!bagDents.length){drawLayer(L);return}
+  var x0=bag.x-bag.w*0.56,x1=bag.x+bag.w*0.56;
+  var y0=bag.y-bag.h*0.56,y1=bag.y+bag.h*0.56;
+  var i,j,k=0;
+  for(j=0;j<=rows;j++)for(i=0;i<=cols;i++){
+    var px=x0+(x1-x0)*i/cols,py=y0+(y1-y0)*j/rows;
+    sampleBagDisp(px,py,warpTmp);
+    warpGrid[k++]=px+warpTmp.x*factor;
+    warpGrid[k++]=py+warpTmp.y*factor;
+  }
+  function tri(a,b,c2){
+    var s0x=x0+(x1-x0)*(a%(cols+1))/cols, s0y=y0+(y1-y0)*Math.floor(a/(cols+1))/rows;
+    var s1x=x0+(x1-x0)*(b%(cols+1))/cols, s1y=y0+(y1-y0)*Math.floor(b/(cols+1))/rows;
+    var s2x=x0+(x1-x0)*(c2%(cols+1))/cols,s2y=y0+(y1-y0)*Math.floor(c2/(cols+1))/rows;
+    var d0x=warpGrid[a*2],d0y=warpGrid[a*2+1];
+    var d1x=warpGrid[b*2],d1y=warpGrid[b*2+1];
+    var d2x=warpGrid[c2*2],d2y=warpGrid[c2*2+1];
+    var den=(s1x-s0x)*(s2y-s0y)-(s2x-s0x)*(s1y-s0y);
+    if(den<0.001&&den>-0.001)return;
+    var ma=((d1x-d0x)*(s2y-s0y)-(d2x-d0x)*(s1y-s0y))/den;
+    var mb=((d1y-d0y)*(s2y-s0y)-(d2y-d0y)*(s1y-s0y))/den;
+    var mc=((d2x-d0x)*(s1x-s0x)-(d1x-d0x)*(s2x-s0x))/den;
+    var md=((d2y-d0y)*(s1x-s0x)-(d1y-d0y)*(s2x-s0x))/den;
+    var me=d0x-ma*s0x-mc*s0y,mf=d0y-mb*s0x-md*s0y;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(d0x,d0y);ctx.lineTo(d1x,d1y);ctx.lineTo(d2x,d2y);
+    ctx.closePath();ctx.clip();
+    ctx.transform(ma,mb,mc,md,me,mf);
+    ctx.drawImage(L.cv,L.ox,L.oy,L.w,L.h);
+    ctx.restore();
+  }
+  for(j=0;j<rows;j++)for(i=0;i<cols;i++){
+    var a=j*(cols+1)+i,b=a+1,c2=a+cols+1,d=c2+1;
+    tri(a,b,c2);tri(b,d,c2);
+  }
+}
+
+/* ================= drawing ================= */
+/* Wood table, bag shadow/tint and bag gloss never change between
+   frames: render them once per layout into offscreen layers and
+   blit. Only finger folds, the press sheen and the bag edge stay live. */
+function buildStaticLayers(){
+  var c,i,j;
+  woodLayer=makeLayer(0,0,W,H);c=woodLayer.c;
+  var g=c.createLinearGradient(0,0,W*0.25,H);
+  g.addColorStop(0,"#f0d6ba");g.addColorStop(0.45,"#e9c8a8");g.addColorStop(1,"#dcb28c");
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  for(j=0;j<grain.length;j++){
+    var L=grain[j];
+    c.strokeStyle=L.dark?"rgba(165,112,66,"+L.a+")":"rgba(255,240,220,"+(L.a*1.1)+")";
+    c.lineWidth=L.w;c.beginPath();
+    for(var x=0;x<=W;x+=30){
+      var y=L.y+Math.sin(x/L.per*6.28+L.ph)*L.amp+x*0.012;
+      if(x===0)c.moveTo(x,y);else c.lineTo(x,y);
+    }
+    c.stroke();
+  }
+  var light=c.createRadialGradient(W*0.42,H*0.30,40,W*0.5,H*0.45,Math.max(W,H)*0.85);
+  light.addColorStop(0,"rgba(255,246,228,0.35)");light.addColorStop(0.55,"rgba(255,246,228,0)");
+  light.addColorStop(1,"rgba(120,72,36,0.20)");
+  c.fillStyle=light;c.fillRect(0,0,W,H);
+  /* bag back: soft drop shadow + milky tint */
+  var m=bag.w*0.20;
+  bagBackLayer=makeLayer(bag.x-bag.w/2-m,bag.y-bag.h/2-m,bag.w+2*m,bag.h+2*m);
+  c=bagBackLayer.c;
+  c.save();
+  c.translate(bag.x+bag.w*0.04,bag.y+bag.h*0.05);
+  c.shadowColor="rgba(110,64,30,0.38)";c.shadowBlur=bag.w*0.13;
+  bagPath(c,0,0,bag.w*0.99,bag.h*0.99,0);
+  c.fillStyle="rgba(255,251,244,0.10)";c.fill();
+  c.restore();
+  c.save();
+  bagPath(c,bag.x,bag.y,bag.w,bag.h,0);c.clip();
+  var tint=c.createLinearGradient(bag.x-bag.w/2,bag.y-bag.h/2,bag.x+bag.w/2,bag.y+bag.h/2);
+  tint.addColorStop(0,"rgba(255,255,255,0.30)");
+  tint.addColorStop(0.38,"rgba(255,255,255,0.08)");
+  tint.addColorStop(0.72,"rgba(225,238,242,0.13)");
+  tint.addColorStop(1,"rgba(255,255,255,0.24)");
+  c.fillStyle=tint;c.fillRect(bag.x-bag.w/2,bag.y-bag.h/2,bag.w,bag.h);
+  /* film transparency is uneven: milky patches beside clearer ones */
+  var br=mulberry(9182);
+  for(i=0;i<22;i++){
+    var bx2=bag.x+(br()-0.5)*bag.w*0.94,by2=bag.y+(br()-0.5)*bag.h*0.94;
+    var brad=bag.w*(0.10+br()*0.24);
+    var bg2=c.createRadialGradient(bx2,by2,2,bx2,by2,brad);
+    var milky=br()>0.42;
+    bg2.addColorStop(0,milky?"rgba(255,255,255,"+(0.05+br()*0.09)+")"
+                            :"rgba(198,216,222,"+(0.04+br()*0.07)+")");
+    bg2.addColorStop(1,"rgba(255,255,255,0)");
+    c.fillStyle=bg2;c.beginPath();c.arc(bx2,by2,brad,0,6.283);c.fill();
+  }
+  c.restore();
+  /* bag front gloss: sheens, streaks, folds, corner crinkles */
+  var fm=bag.w*0.16;
+  bagFrontLayer=makeLayer(bag.x-bag.w/2-fm,bag.y-bag.h/2-fm,bag.w+2*fm,bag.h+2*fm);
+  c=bagFrontLayer.c;
+  c.save();
+  bagPath(c,bag.x,bag.y,bag.w,bag.h,0);c.clip();
+  var sheens=[
+    {x:-0.30,y:-0.30,rx:0.42,ry:0.30,rot:0.5,a:0.34},
+    {x:0.34,y:-0.36,rx:0.36,ry:0.24,rot:-0.4,a:0.28},
+    {x:-0.38,y:0.34,rx:0.34,ry:0.26,rot:-0.5,a:0.24},
+    {x:0.30,y:0.38,rx:0.40,ry:0.24,rot:0.35,a:0.22},
+    {x:0.02,y:-0.44,rx:0.5,ry:0.16,rot:0.05,a:0.30}
+  ];
+  for(i=0;i<sheens.length;i++){
+    var sh=sheens[i];
+    c.save();
+    c.translate(bag.x+sh.x*bag.w,bag.y+sh.y*bag.h);
+    c.rotate(sh.rot);c.scale(1,sh.ry/sh.rx);
+    var sg=c.createRadialGradient(0,0,2,0,0,sh.rx*bag.w);
+    sg.addColorStop(0,"rgba(255,255,255,"+sh.a+")");
+    sg.addColorStop(1,"rgba(255,255,255,0)");
+    c.fillStyle=sg;c.beginPath();c.arc(0,0,sh.rx*bag.w,0,6.283);c.fill();
+    c.restore();
+  }
+  for(j=0;j<3;j++){
+    var sx=bag.x-bag.w*0.32+j*bag.w*0.3;
+    var lg=c.createLinearGradient(sx-40,0,sx+40,0);
+    lg.addColorStop(0,"rgba(255,255,255,0)");
+    lg.addColorStop(0.5,"rgba(255,255,255,0.10)");
+    lg.addColorStop(1,"rgba(255,255,255,0)");
+    c.save();c.translate(sx,bag.y);c.rotate(0.42);c.translate(-sx,-bag.y);
+    c.fillStyle=lg;c.fillRect(sx-40,bag.y-bag.h,bag.w*0.22,bag.h*2);
+    c.restore();
+  }
+  c.save();
+  c.shadowColor="rgba(255,255,255,0.85)";c.shadowBlur=7;
+  c.lineCap="round";
+  var folds=[
+    [-0.46,-0.40,-0.18,-0.30,0.05,-0.38,5,0.55],
+    [0.46,-0.42,0.22,-0.28,0.40,-0.10,4,0.5],
+    [-0.44,0.42,-0.20,0.30,-0.02,0.40,5,0.5],
+    [0.44,0.40,0.18,0.32,0.02,0.42,4,0.45],
+    [-0.47,-0.05,-0.34,0.10,-0.42,0.30,3.5,0.45],
+    [0.47,-0.02,0.35,0.12,0.43,0.28,3.5,0.45]
+  ];
+  for(i=0;i<folds.length;i++){
+    var F=folds[i];
+    c.strokeStyle="rgba(255,255,255,"+F[7]+")";
+    c.lineWidth=F[6];
+    c.beginPath();
+    c.moveTo(bag.x+F[0]*bag.w,bag.y+F[1]*bag.h);
+    c.quadraticCurveTo(bag.x+F[2]*bag.w,bag.y+F[3]*bag.h,bag.x+F[4]*bag.w,bag.y+F[5]*bag.h);
+    c.stroke();
+  }
+  c.restore();
+  c.save();
+  bagPath(c,bag.x,bag.y,bag.w-4,bag.h-4,0);
+  c.strokeStyle="rgba(150,128,105,0.16)";c.lineWidth=13;c.stroke();
+  c.restore();
+  c.lineCap="round";
+  var corners=[
+    [bag.x-bag.w*0.485,bag.y-bag.h*0.465],[bag.x+bag.w*0.485,bag.y-bag.h*0.465],
+    [bag.x-bag.w*0.485,bag.y+bag.h*0.465],[bag.x+bag.w*0.485,bag.y+bag.h*0.465]
+  ];
+  for(var ci=0;ci<corners.length;ci++){
+    for(var wl=0;wl<5;wl++){
+      var ang=Math.atan2(bag.y-corners[ci][1],bag.x-corners[ci][0])+(wl-2)*0.3;
+      var len=bag.w*(0.10+wl*0.032);
+      var ex=corners[ci][0]+Math.cos(ang)*len,ey=corners[ci][1]+Math.sin(ang)*len;
+      var mx=(corners[ci][0]+ex)/2,my=(corners[ci][1]+ey)/2;
+      c.strokeStyle="rgba(255,255,255,"+(0.34-wl*0.05)+")";c.lineWidth=1.6-wl*0.22;
+      c.beginPath();c.moveTo(corners[ci][0],corners[ci][1]);c.quadraticCurveTo(mx,my,ex,ey);c.stroke();
+      c.strokeStyle="rgba(130,145,152,"+(0.16-wl*0.02)+")";c.lineWidth=1;
+      c.beginPath();c.moveTo(corners[ci][0]+1.6,corners[ci][1]+1.6);c.quadraticCurveTo(mx+1.6,my+1.6,ex+1.6,ey+1.6);c.stroke();
+    }
+  }
+  /* ===== real transparent film, baked once ===== */
+  var fr=mulberry(4242),fi;
+  /* milky veil over the food, patchy like real film (softens what is
+     underneath and catches a reflection mask over it) */
+  for(fi=0;fi<18;fi++){
+    var vx=bag.x+(fr()-0.5)*bag.w*0.92,vy=bag.y+(fr()-0.5)*bag.h*0.92;
+    var vrad=bag.w*(0.13+fr()*0.26);
+    var vg=c.createRadialGradient(vx,vy,2,vx,vy,vrad);
+    vg.addColorStop(0,"rgba(255,255,255,"+(0.035+fr()*0.065)+")");
+    vg.addColorStop(1,"rgba(255,255,255,0)");
+    c.fillStyle=vg;c.beginPath();c.arc(vx,vy,vrad,0,6.283);c.fill();
+  }
+  /* broad soft fold bands: wide faint body, thin brighter core */
+  c.lineCap="round";
+  for(fi=0;fi<8;fi++){
+    var fx0=bag.x+(fr()-0.5)*bag.w*0.9,fy0=bag.y+(fr()-0.5)*bag.h*0.9;
+    var fang=fr()*6.283,flen=bag.w*(0.22+fr()*0.4);
+    var fx1=fx0+Math.cos(fang)*flen,fy1=fy0+Math.sin(fang)*flen*0.7;
+    var fmx=(fx0+fx1)/2+(fr()-0.5)*26,fmy=(fy0+fy1)/2+(fr()-0.5)*20;
+    c.strokeStyle="rgba(255,255,255,"+(0.05+fr()*0.05)+")";
+    c.lineWidth=7+fr()*8;
+    c.beginPath();c.moveTo(fx0,fy0);c.quadraticCurveTo(fmx,fmy,fx1,fy1);c.stroke();
+    c.strokeStyle="rgba(255,255,255,"+(0.13+fr()*0.13)+")";
+    c.lineWidth=1+fr()*0.9;
+    c.beginPath();c.moveTo(fx0,fy0);c.quadraticCurveTo(fmx,fmy,fx1,fy1);c.stroke();
+    c.strokeStyle="rgba(128,143,150,"+(0.05+fr()*0.05)+")";
+    c.lineWidth=1;
+    c.beginPath();c.moveTo(fx0+2,fy0+2);c.quadraticCurveTo(fmx+2,fmy+2,fx1+2,fy1+2);c.stroke();
+  }
+  /* many fine random wrinkles and creases, denser near the edges */
+  for(fi=0;fi<120;fi++){
+    var edgeBias=fr();
+    var wx=bag.x+(fr()-0.5)*bag.w*(edgeBias>0.55?0.98:0.8);
+    var wy=bag.y+(fr()-0.5)*bag.h*(edgeBias>0.55?0.98:0.8);
+    var wang=Math.atan2(bag.y-wy,bag.x-wx)+(fr()-0.5)*1.7;
+    var wlen=bag.w*(0.035+fr()*0.15);
+    var wx1=wx+Math.cos(wang)*wlen,wy1=wy+Math.sin(wang)*wlen;
+    var wmx=(wx+wx1)/2+(fr()-0.5)*9,wmy=(wy+wy1)/2+(fr()-0.5)*9;
+    c.strokeStyle="rgba(255,255,255,"+(0.05+fr()*0.17)+")";
+    c.lineWidth=0.7+fr()*0.9;
+    c.beginPath();c.moveTo(wx,wy);c.quadraticCurveTo(wmx,wmy,wx1,wy1);c.stroke();
+    if(fr()>0.45){
+      c.strokeStyle="rgba(126,141,148,"+(0.04+fr()*0.07)+")";
+      c.lineWidth=0.8;
+      c.beginPath();c.moveTo(wx+1.3,wy+1.3);
+      c.quadraticCurveTo(wmx+1.3,wmy+1.3,wx1+1.3,wy1+1.3);c.stroke();
+    }
+  }
+  /* heat-seal bands: ribbed texture, double line, uneven pressure */
+  [-1,1].forEach(function(dir){
+    var sy=bag.y+dir*bag.h*0.435,bandH=bag.h*0.052;
+    var sg2=c.createLinearGradient(0,sy-bandH/2,0,sy+bandH/2);
+    sg2.addColorStop(0,"rgba(255,255,255,0.03)");
+    sg2.addColorStop(0.5,"rgba(255,255,255,0.17)");
+    sg2.addColorStop(1,"rgba(210,222,226,0.05)");
+    c.fillStyle=sg2;
+    c.fillRect(bag.x-bag.w*0.465,sy-bandH/2,bag.w*0.93,bandH);
+    for(var tx=bag.x-bag.w*0.46;tx<bag.x+bag.w*0.46;tx+=6.5){
+      var ta=0.07+0.11*Math.abs(Math.sin(tx*0.37+dir*2.1));
+      c.strokeStyle="rgba(255,255,255,"+ta+")";c.lineWidth=1.6;
+      c.beginPath();c.moveTo(tx,sy-bandH*0.42);c.lineTo(tx+1.2,sy+bandH*0.42);c.stroke();
+      c.strokeStyle="rgba(125,140,148,"+(ta*0.55)+")";c.lineWidth=0.9;
+      c.beginPath();c.moveTo(tx+2.4,sy-bandH*0.42);c.lineTo(tx+3.6,sy+bandH*0.42);c.stroke();
+    }
+    c.strokeStyle="rgba(255,255,255,0.30)";c.lineWidth=1.3;
+    c.beginPath();c.moveTo(bag.x-bag.w*0.46,sy-bandH*0.46);
+    c.quadraticCurveTo(bag.x,sy-bandH*0.46-dir*3,bag.x+bag.w*0.46,sy-bandH*0.46);c.stroke();
+    c.strokeStyle="rgba(130,145,152,0.22)";c.lineWidth=1;
+    c.beginPath();c.moveTo(bag.x-bag.w*0.46,sy+bandH*0.46);
+    c.quadraticCurveTo(bag.x,sy+bandH*0.46-dir*3,bag.x+bag.w*0.46,sy+bandH*0.46);c.stroke();
+  });
+  /* tiny air bubbles trapped near corners and edges */
+  for(fi=0;fi<52;fi++){
+    var corner=corners[Math.floor(fr()*4)];
+    var bubx=corner[0]+(bag.x-corner[0])*fr()*0.34+(fr()-0.5)*16;
+    var buby=corner[1]+(bag.y-corner[1])*fr()*0.34+(fr()-0.5)*14;
+    var bubr=0.9+fr()*2.7;
+    c.fillStyle="rgba(255,255,255,0.10)";
+    c.beginPath();c.arc(bubx,buby,bubr,0,6.283);c.fill();
+    c.strokeStyle="rgba(255,255,255,"+(0.22+fr()*0.25)+")";c.lineWidth=0.8;
+    c.beginPath();c.arc(bubx,buby,bubr,0.4,4.6);c.stroke();
+    c.fillStyle="rgba(255,255,255,0.55)";
+    c.beginPath();c.arc(bubx-bubr*0.35,buby-bubr*0.4,Math.max(0.5,bubr*0.28),0,6.283);c.fill();
+  }
+  /* double-layer bag edge: two film walls with thickness between */
+  bagPath(c,bag.x,bag.y,bag.w-5,bag.h-5,0);
+  c.strokeStyle="rgba(255,255,255,0.20)";c.lineWidth=5;c.stroke();
+  bagPath(c,bag.x,bag.y,bag.w-11,bag.h-11,0);
+  c.strokeStyle="rgba(255,255,255,0.26)";c.lineWidth=1.8;c.stroke();
+  bagPath(c,bag.x,bag.y,bag.w-17,bag.h-17,0);
+  c.strokeStyle="rgba(132,147,154,0.16)";c.lineWidth=1.1;c.stroke();
+  c.restore();
+}
+function makeSprites(){
+  var c,g;
+  if(!dentSprite){
+    dentSprite=document.createElement("canvas");dentSprite.width=dentSprite.height=256;
+    c=dentSprite.getContext("2d");
+    g=c.createRadialGradient(128,128,2,128,128,120);
+    g.addColorStop(0,"rgba(52,26,7,0.40)");
+    g.addColorStop(0.42,"rgba(52,26,7,0.20)");
+    g.addColorStop(0.66,"rgba(52,26,7,0.03)");
+    g.addColorStop(0.84,"rgba(255,255,255,0.26)");
+    g.addColorStop(1,"rgba(255,255,255,0)");
+    c.fillStyle=g;c.beginPath();c.arc(128,128,120,0,6.283);c.fill();
+    c.save();c.beginPath();c.arc(128,128,120,0,6.283);c.clip();
+    g=c.createRadialGradient(128+41,128+48,2,128+36,128+43,74);
+    g.addColorStop(0,"rgba(255,250,235,0.20)");
+    g.addColorStop(1,"rgba(255,250,235,0)");
+    c.fillStyle=g;c.fillRect(0,0,256,256);
+    c.restore();
+  }
+  if(!shadowSprite){
+    shadowSprite=document.createElement("canvas");shadowSprite.width=shadowSprite.height=128;
+    c=shadowSprite.getContext("2d");
+    g=c.createRadialGradient(64,64,4,64,64,60);
+    g.addColorStop(0,"rgba(90,52,22,0.34)");g.addColorStop(1,"rgba(90,52,22,0)");
+    c.fillStyle=g;c.beginPath();c.arc(64,64,60,0,6.283);c.fill();
+  }
+  /* viscous filling blob: irregular outline, dark rim, wet highlight,
+     tiny bubbles — never a flat perfect circle */
+  gooSprite=document.createElement("canvas");gooSprite.width=gooSprite.height=128;
+  c=gooSprite.getContext("2d");
+  var gr2=mulberry(seedBase+31);
+  c.beginPath();
+  for(var gi=0;gi<=40;gi++){
+    var ga=gi/40*6.28318;
+    var gw=1+0.07*Math.sin(ga*3+1.3)+0.05*Math.sin(ga*5+4.1)+0.03*Math.sin(ga*8+2.2);
+    var gx=64+Math.cos(ga)*57*gw,gy=64+Math.sin(ga)*57*gw;
+    if(gi===0)c.moveTo(gx,gy);else c.lineTo(gx,gy);
+  }
+  c.closePath();
+  g=c.createRadialGradient(64-20,64-24,2,64,64,62);
+  g.addColorStop(0,mix(item.fill[0],"#ffffff",0.28));
+  g.addColorStop(0.42,item.fill[0]);
+  g.addColorStop(0.8,item.fill[1]);
+  g.addColorStop(1,mix(item.fill[1],"#4a2a10",0.3));
+  c.fillStyle=g;c.fill();
+  c.clip();
+  for(var gb=0;gb<26;gb++){ /* bubbles and grain inside the blob */
+    var ba=gr2()*6.283,brad=Math.sqrt(gr2())*46;
+    var bx=64+Math.cos(ba)*brad,by=64+Math.sin(ba)*brad,bs=1+gr2()*3.2;
+    c.globalAlpha=0.25+gr2()*0.4;c.fillStyle="#ffffff";
+    c.beginPath();c.ellipse(bx-bs*0.3,by-bs*0.35,bs*0.5,bs*0.32,-0.6,0,6.283);c.fill();
+    c.globalAlpha=0.18;c.strokeStyle="rgba(74,42,16,0.9)";c.lineWidth=0.8;
+    c.beginPath();c.arc(bx,by,bs,0.5,2.5);c.stroke();
+  }
+  c.globalAlpha=1;
+  var gsh=c.createLinearGradient(0,20,0,124);
+  gsh.addColorStop(0,"rgba(255,255,255,0.14)");gsh.addColorStop(0.6,"rgba(255,255,255,0)");
+  gsh.addColorStop(1,"rgba(52,28,8,0.30)");
+  c.fillStyle=gsh;c.fillRect(0,0,128,128);
+  c.fillStyle="rgba(255,255,255,0.5)";
+  c.beginPath();c.ellipse(64-21,64-26,17,9,-0.6,0,6.283);c.fill();
+  c.fillStyle="rgba(255,255,255,0.85)";
+  c.beginPath();c.ellipse(64-26,64-31,7,3.6,-0.6,0,6.283);c.fill();
+}
+/* A cracked piece carries the actual baked surface texture: clip its
+   polygon out of the shell texture before that region is erased, so
+   salt, crackle, pores and gloss travel with the falling fragment. */
+function makeShardSprite(s){
+  var minx=9,miny=9,maxx=-9,maxy=-9,i;
+  for(i=0;i<s.poly.length;i++){
+    var dx=s.poly[i].x-s.hx,dy=s.poly[i].y-s.hy;
+    if(dx<minx)minx=dx;if(dx>maxx)maxx=dx;
+    if(dy<miny)miny=dy;if(dy>maxy)maxy=dy;
+  }
+  var pad=0.016;minx-=pad;miny-=pad;maxx+=pad;maxy+=pad;
+  var w=maxx-minx,h=maxy-miny;
+  var sxT=texW/(2*TX),syT=texH/(2*TY);
+  var cv=document.createElement("canvas");
+  cv.width=Math.max(10,Math.ceil(w*sxT));
+  cv.height=Math.max(10,Math.ceil(h*syT));
+  var c=cv.getContext("2d");
+  function polyPath(inset){
+    c.beginPath();
+    for(var v=0;v<s.poly.length;v++){
+      var px=(s.poly[v].x-s.hx)*inset-minx,py=(s.poly[v].y-s.hy)*inset-miny;
+      if(v===0)c.moveTo(px*sxT,py*syT);else c.lineTo(px*sxT,py*syT);
+    }
+    c.closePath();
+  }
+  polyPath(1);
+  c.save();c.clip();
+  if(shellCanvas){
+    var srcX=texW/2+(s.hx+minx)*sxT,srcY=texH/2+(s.hy+miny)*syT;
+    c.drawImage(shellCanvas,srcX,srcY,w*sxT,h*syT,0,0,cv.width,cv.height);
+  }else{
+    var g=c.createLinearGradient(0,0,cv.width,cv.height);
+    g.addColorStop(0,mix(item.shell[0],item.shell[1],0.2+s.tone*0.45));
+    g.addColorStop(1,mix(item.shell[1],item.shell[2],0.25+s.tone*0.5));
+    c.fillStyle=g;c.fillRect(0,0,cv.width,cv.height);
+  }
+  /* thickness shading: pale broken edge at top, shadow underneath */
+  var tg=c.createLinearGradient(0,0,0,cv.height);
+  tg.addColorStop(0,"rgba(255,252,244,0.20)");
+  tg.addColorStop(0.55,"rgba(255,252,244,0)");
+  tg.addColorStop(1,"rgba(52,28,8,0.30)");
+  c.fillStyle=tg;c.fillRect(0,0,cv.width,cv.height);
+  c.restore();
+  polyPath(0.985);
+  c.strokeStyle="rgba(255,252,244,0.8)";c.lineWidth=1.6;c.stroke();
+  polyPath(1);
+  c.strokeStyle="rgba(58,32,14,0.42)";c.lineWidth=1.1;c.stroke();
+  s.spr=cv;s.sprX=minx;s.sprY=miny;s.sprW=w;s.sprH=h;
+}
+/* warp triangles, minus the fully transparent corners of the texture */
+function buildTriList(){
+  srcFlat=new Float32Array(MW*MH*2);triList=[];
+  var i,j;
+  for(j=0;j<MH;j++)for(i=0;i<MW;i++){
+    var v=mesh[j*MW+i],k=(j*MW+i)*2;
+    srcFlat[k]=(v.hx+TX)/(2*TX)*texW;
+    srcFlat[k+1]=(v.hy+TY)/(2*TY)*texH;
+  }
+  function keep(a,b,cc){
+    var ids=[a,b,cc];
+    for(var t=0;t<3;t++){
+      var v=mesh[ids[t]];
+      if(inSilhouette(v.hx*0.85,v.hy*0.85))return true;
+    }
+    var cx=(mesh[a].hx+mesh[b].hx+mesh[cc].hx)/3;
+    var cy=(mesh[a].hy+mesh[b].hy+mesh[cc].hy)/3;
+    return inSilhouette(cx*0.85,cy*0.85);
+  }
+  for(j=0;j<MH-1;j++)for(i=0;i<MW-1;i++){
+    var a=j*MW+i,b=a+1,cc=a+MW,d=cc+1;
+    if(keep(a,b,cc))triList.push(a,b,cc);
+    if(keep(b,d,cc))triList.push(b,d,cc);
+  }
+}
+function drawWood(){drawLayer(woodLayer)}
+/* puffy pillow bag: pointed corners, concave sides, a slightly
+   irregular hand-sealed edge. warpAmt>0 displaces every outline point
+   by the living bag mesh, so the silhouette itself stretches. */
+function bagPath(c,bx,by,bw,bh,press,warpAmt){
+  var hw=bw/2,hh=bh/2;
+  var pinch=bw*(0.058+(press||0)*0.028);
+  var sag=bh*(0.045+(press||0)*0.02);
+  var segs=[
+    [bx-hw,by-hh+bh*0.012, bx-hw*0.45,by-hh+sag*0.55, bx,by-hh+sag],
+    [bx,by-hh+sag, bx+hw*0.45,by-hh+sag*0.55, bx+hw,by-hh+bh*0.012],
+    [bx+hw,by-hh+bh*0.012, bx+hw-pinch,by-hh*0.35, bx+hw-pinch*0.82,by],
+    [bx+hw-pinch*0.82,by, bx+hw-pinch,by+hh*0.35, bx+hw,by+hh-bh*0.012],
+    [bx+hw,by+hh-bh*0.012, bx+hw*0.45,by+hh-sag*0.55, bx,by+hh-sag],
+    [bx,by+hh-sag, bx-hw*0.45,by+hh-sag*0.55, bx-hw,by+hh-bh*0.012],
+    [bx-hw,by+hh-bh*0.012, bx-hw+pinch,by+hh*0.35, bx-hw+pinch*0.82,by],
+    [bx-hw+pinch*0.82,by, bx-hw+pinch,by-hh*0.35, bx-hw,by-hh+bh*0.012]
+  ];
+  var pts=[],per=9,si,ti;
+  for(si=0;si<segs.length;si++){
+    var g=segs[si];
+    for(ti=0;ti<per;ti++){
+      var t=ti/per,u=1-t;
+      var px=u*u*g[0]+2*u*t*g[2]+t*t*g[4];
+      var py=u*u*g[1]+2*u*t*g[3]+t*t*g[5];
+      /* uneven sealed edge: tiny periodic wobble, never a perfect curve */
+      var ang=Math.atan2(py-by,px-bx);
+      var wob=(Math.sin(ang*3+1.7)*1.15+Math.sin(ang*7+0.4)*0.7+Math.sin(ang*13+2.1)*0.4)*(bw/400);
+      var dm=Math.hypot(px-bx,py-by)||1;
+      px+=(px-bx)/dm*wob;py+=(py-by)/dm*wob;
+      if(warpAmt){
+        sampleBagDisp(px,py,warpTmp);
+        px+=warpTmp.x*warpAmt;py+=warpTmp.y*warpAmt;
+      }
+      pts.push(px,py);
+    }
+  }
+  var n=pts.length/2;
+  c.beginPath();
+  c.moveTo((pts[0]+pts[(n-1)*2])/2,(pts[1]+pts[(n-1)*2+1])/2);
+  for(si=0;si<n;si++){
+    var nx2=pts[((si+1)%n)*2],ny2=pts[((si+1)%n)*2+1];
+    c.quadraticCurveTo(pts[si*2],pts[si*2+1],(pts[si*2]+nx2)/2,(pts[si*2+1]+ny2)/2);
+  }
+  c.closePath();
+}
+/* ================= realistic food surface painting =================
+   Everything here runs once when a texture (or gallery thumbnail) is
+   baked; the per-frame warp only blits the result, so the dense
+   grain, blotches and wet highlights cost nothing while squeezing. */
+function pathPart(c,p,prx,pry,seed){
+  var r=mulberry((seed||7)*997+Math.round((p.x+3)*131)+Math.round((p.y+3)*57)+Math.round(p.rx*211));
+  c.beginPath();
+  if(p.t==="r"){
+    var rad=Math.min(Math.min(prx,pry)*(p.rad||0.16)*2,prx,pry);
+    var jx=function(){return (r()-0.5)*Math.min(prx,pry)*0.03};
+    var jy=function(){return (r()-0.5)*Math.min(prx,pry)*0.03};
+    var x=-prx,y=-pry,w=prx*2,h=pry*2,bow=Math.min(prx,pry)*0.014;
+    c.moveTo(x+rad,y+jy());
+    c.quadraticCurveTo(0,y-bow,x+w-rad,y+jy());
+    c.quadraticCurveTo(x+w,y,x+w+jx(),y+rad);
+    c.quadraticCurveTo(x+w+bow,0,x+w,y+h-rad);
+    c.quadraticCurveTo(x+w,y+h,x+w-rad,y+h+jy());
+    c.quadraticCurveTo(0,y+h+bow,x+rad,y+h+jy());
+    c.quadraticCurveTo(x,y+h,x+jx(),y+h-rad);
+    c.quadraticCurveTo(x-bow,0,x,y+rad);
+    c.quadraticCurveTo(x,y,x+rad,y);
+    c.closePath();
+    return;
+  }
+  /* hand-made irregular contour: low harmonics, never a perfect ellipse */
+  var base=p.wobble||0.013;
+  var ph1=r()*6.283,ph2=r()*6.283,ph3=r()*6.283,N=56,i,a,w;
+  for(i=0;i<=N;i++){
+    a=i/N*6.28318;
+    w=1+base*Math.sin(a*3+ph1)+base*0.72*Math.sin(a*5+ph2)+base*0.45*Math.sin(a*9+ph3);
+    var px=Math.cos(a)*prx*w,py=Math.sin(a)*pry*w;
+    if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
+  }
+  c.closePath();
+  if(p.t==="ring"){
+    for(i=0;i<=N;i++){
+      a=-i/N*6.28318;
+      w=1+base*0.8*Math.sin(a*4+ph2)+base*0.5*Math.sin(a*7+ph1);
+      var hx=Math.cos(a)*prx*p.hole*w,hy=Math.sin(a)*pry*p.hole*w;
+      if(i===0)c.moveTo(hx,hy);else c.lineTo(hx,hy);
+    }
+    c.closePath();
+  }
+}
+function texPoint(p,prx,pry,r){
+  if(p.t==="r")return [(r()*2-1)*prx*0.97,(r()*2-1)*pry*0.97];
+  var a=r()*6.28318,rad=Math.sqrt(r());
+  if(p.t==="ring")rad=p.hole+(1-p.hole)*Math.sqrt(r());
+  return [Math.cos(a)*rad*prx,Math.sin(a)*rad*pry];
+}
+function texCount(prx,n){return Math.max(4,Math.round(n*clamp(prx/105,0.42,1.75)))}
+/* fine speckle: salt, pores, cocoa, powder, spice... */
+function texSpeck(c,p,prx,pry,r,n,cols,s0,s1,a0,a1,elong){
+  n=texCount(prx,n);
+  var u=Math.max(prx,pry)/110;
+  for(var i=0;i<n;i++){
+    var pt=texPoint(p,prx,pry,r);
+    var s=(s0+r()*(s1-s0))*u;
+    c.globalAlpha=a0+r()*(a1-a0);
+    c.fillStyle=cols[Math.floor(r()*cols.length)];
+    c.beginPath();
+    c.ellipse(pt[0],pt[1],s,s*(elong?0.45+r()*0.4:0.72+r()*0.5),r()*3.14,0,6.283);
+    c.fill();
+  }
+  c.globalAlpha=1;
+}
+/* large soft dirty colour variation, so no surface is one flat tone */
+function texBlotch(c,p,prx,pry,r,n,cols,a0,a1,r0,r1){
+  n=texCount(prx,n);
+  for(var i=0;i<n;i++){
+    var pt=texPoint(p,prx,pry,r);
+    var rad=prx*((r0||0.14)+r()*((r1||0.4)-(r0||0.14)));
+    var g=c.createRadialGradient(pt[0],pt[1],1,pt[0],pt[1],rad);
+    var col=cols[Math.floor(r()*cols.length)];
+    g.addColorStop(0,rgba(col,a0+r()*(a1-a0)));
+    g.addColorStop(1,rgba(col,0));
+    c.fillStyle=g;
+    c.beginPath();c.arc(pt[0],pt[1],rad,0,6.283);c.fill();
+  }
+}
+/* short curved strokes: fibres, shreds, wrinkles, cracks */
+function texStrokes(c,p,prx,pry,r,n,col,a0,a1,w0,w1,len,vertical){
+  n=texCount(prx,n);
+  var u=Math.max(prx,pry)/110;
+  c.lineCap="round";
+  for(var i=0;i<n;i++){
+    var pt=texPoint(p,prx,pry,r);
+    var ang=vertical?1.57+(r()-0.5)*0.7:r()*6.283;
+    var L=prx*len*(0.5+r());
+    var ex=pt[0]+Math.cos(ang)*L,ey=pt[1]+Math.sin(ang)*L;
+    var mx=(pt[0]+ex)/2+(r()-0.5)*L*0.5,my=(pt[1]+ey)/2+(r()-0.5)*L*0.5;
+    c.globalAlpha=a0+r()*(a1-a0);
+    c.strokeStyle=col;
+    c.lineWidth=(w0+r()*(w1-w0))*u;
+    c.beginPath();c.moveTo(pt[0],pt[1]);c.quadraticCurveTo(mx,my,ex,ey);c.stroke();
+  }
+  c.globalAlpha=1;
+}
+/* seeds / beans / kernels: a lit oval with a soft shadow under it */
+function texSeeds(c,p,prx,pry,r,n,cols,s0,s1,alpha,lowerOnly){
+  n=texCount(prx,n);
+  var u=Math.max(prx,pry)/110;
+  for(var i=0;i<n;i++){
+    var pt=texPoint(p,prx,pry,r);
+    if(lowerOnly&&pt[1]<pry*0.02)pt[1]=pry*0.02+r()*pry*0.8;
+    var s=(s0+r()*(s1-s0))*u,rot=r()*3.14;
+    c.save();c.translate(pt[0],pt[1]);c.rotate(rot);
+    c.globalAlpha=alpha*0.35;c.fillStyle="#4a2c12";
+    c.beginPath();c.ellipse(s*0.22,s*0.34,s,s*0.62,0,0,6.283);c.fill();
+    c.globalAlpha=alpha;
+    var g=c.createRadialGradient(-s*0.35,-s*0.4,1,0,0,s*1.25);
+    g.addColorStop(0,mix(cols[0],"#ffffff",0.35));
+    g.addColorStop(0.6,cols[0]);g.addColorStop(1,cols[1]||cols[0]);
+    c.fillStyle=g;
+    c.beginPath();c.ellipse(0,0,s,s*0.62,0,0,6.283);c.fill();
+    c.globalAlpha=alpha*0.55;c.fillStyle="#ffffff";
+    c.beginPath();c.ellipse(-s*0.34,-s*0.3,s*0.3,s*0.16,-0.5,0,6.283);c.fill();
+    c.restore();
+  }
+  c.globalAlpha=1;
+}
+/* wet droplets / bubbles catching the light */
+function texDroplets(c,p,prx,pry,r,n,s0,s1,alpha){
+  n=texCount(prx,n);
+  var u=Math.max(prx,pry)/110;
+  for(var i=0;i<n;i++){
+    var pt=texPoint(p,prx,pry,r);
+    var s=(s0+r()*(s1-s0))*u;
+    c.globalAlpha=alpha*(0.5+r()*0.7);
+    c.fillStyle="rgba(255,255,255,0.85)";
+    c.beginPath();c.ellipse(pt[0]-s*0.3,pt[1]-s*0.35,s*0.42,s*0.26,-0.6,0,6.283);c.fill();
+    c.globalAlpha=alpha*0.35;
+    c.strokeStyle="rgba(90,55,25,0.8)";c.lineWidth=Math.max(0.6,u*0.7);
+    c.beginPath();c.arc(pt[0],pt[1],s,0.5,2.4);c.stroke();
+  }
+  c.globalAlpha=1;
+}
+function glossOf(p){
+  var n=item.n;
+  if(n==="流心咸鸭蛋")return 0.32;
+  if(n==="海盐薄巧")return p.rx>0.8?0.55:0.85;
+  if(n==="黄油菠萝包")return 0.5;
+  if(n==="爆浆荷包蛋")return p.rx>0.8?0.55:1;
+  if(n==="开心果甜甜圈")return 0.8;
+  if(n==="蛋黄酥")return 0.55;
+  if(n==="牛乳棒"||n==="纯牛奶砖"||n==="白玉团子"||n==="牛奶豆糕")return 0.16;
+  if(n==="红豆年糕")return 0.22;
+  if(n==="椰奶小方")return 0.45;
+  if(n==="爆汁蜜橘")return 0.62;
+  if(n==="青苹果片")return p.rx>0.85?0.85:0.7;
+  if(n==="爆浆烤红薯")return p.rx>0.8?0.5:0.85;
+  if(n==="芒果糯米饭")return p.x<0?0.5:0.9;
+  if(n==="蜜汁黄桃")return 0.95;
+  if(n==="糖炒栗子")return 0.85;
+  if(n==="焦糖珍珠奶茶"||n==="玉米浓汤"||n==="桂花酒酿")return 0.85;
+  if(n==="香辣藕片")return 0.8;
+  if(n==="草莓猫爪")return 0.6;
+  if(n==="薄荷生巧")return 0.38;
+  return 0.5;
+}
+/* per-food surface detail, painted inside the clipped silhouette */
+function paintFoodTexture(c,p,prx,pry,r){
+  var n=item.n,i,pt,a,rad;
+  if(n==="流心咸鸭蛋"){
+    /* salted duck egg: mottled blue-green shell, salt bloom, pores */
+    texBlotch(c,p,prx,pry,r,30,["#5d8a72","#a8c8b2","#7fa08a","#c9d8c2"],0.10,0.26);
+    texSpeck(c,p,prx,pry,r,200,["#eef2e2","#dfe8d2","#f6f4e4"],0.45,1.15,0.14,0.42);
+    texSpeck(c,p,prx,pry,r,220,["#3f6650","#527a5e"],0.4,1.0,0.12,0.38);
+    texStrokes(c,p,prx,pry,r,16,"#466e56",0.12,0.3,0.7,1.4,0.16,false);
+    texBlotch(c,p,prx,pry,r,10,["#ffffff"],0.05,0.14,0.1,0.3);
+  }else if(n==="海盐薄巧"){
+    if(p.rx>0.8){ /* mint cream showing between the blocks */
+      texBlotch(c,p,prx,pry,r,22,["#ffffff","#6fb8d4","#a8dcec"],0.12,0.3);
+      texStrokes(c,p,prx,pry,r,26,"#ffffff",0.14,0.34,2.2,4.5,0.3,false);
+      texSpeck(c,p,prx,pry,r,90,["#3c2110","#54301f"],0.8,2.2,0.35,0.8);
+      texDroplets(c,p,prx,pry,r,26,1.2,3,0.5);
+    }else{ /* chocolate block: bevel, cocoa dust, sea-salt crystals */
+      texBlotch(c,p,prx,pry,r,14,["#2c170d","#7a4a34","#5e3a26"],0.12,0.3);
+      c.save();
+      rr(c,-prx*0.8,-pry*0.78,prx*1.6,pry*1.56,Math.min(prx,pry)*0.22);
+      c.strokeStyle="rgba(255,224,196,0.4)";c.lineWidth=Math.max(1.4,prx*0.045);
+      c.save();c.translate(0,-pry*0.035);c.stroke();c.restore();
+      c.strokeStyle="rgba(20,9,4,0.55)";
+      c.save();c.translate(0,pry*0.04);c.stroke();c.restore();
+      c.restore();
+      texSpeck(c,p,prx,pry,r,150,["#8a5f42","#2c170d"],0.5,1.4,0.15,0.45);
+      var u=Math.max(prx,pry)/110;
+      for(i=0;i<texCount(prx,30);i++){
+        pt=texPoint(p,prx,pry,r);
+        var ss=(1.4+r()*2.2)*u;
+        c.save();c.translate(pt[0],pt[1]);c.rotate(r()*3.14);
+        c.globalAlpha=0.55;c.fillStyle="#5e3a26";c.fillRect(-ss/2+u,-ss/2+u,ss,ss*0.8);
+        c.globalAlpha=0.92;c.fillStyle="#ffffff";c.fillRect(-ss/2,-ss/2,ss,ss*0.8);
+        c.restore();
+      }
+      c.globalAlpha=1;
+    }
+  }else if(n==="黄油菠萝包"){
+    /* crackled酥皮: irregular fissures, toasted patches, sugar, butter */
+    texBlotch(c,p,prx,pry,r,30,["#c07f24","#ffe6a8","#e8a83e","#a86a1e"],0.12,0.32);
+    for(i=0;i<texCount(prx,110);i++){
+      pt=texPoint(p,prx,pry,r);a=r()*6.283;
+      var L=prx*(0.1+r()*0.22),mx=pt[0]+Math.cos(a)*L*0.5+(r()-0.5)*L*0.4,my=pt[1]+Math.sin(a)*L*0.5+(r()-0.5)*L*0.4;
+      var ex=pt[0]+Math.cos(a)*L,ey=pt[1]+Math.sin(a)*L;
+      c.lineCap="round";
+      c.globalAlpha=0.4;c.strokeStyle="#fff3d0";c.lineWidth=Math.max(1.6,prx*0.028);
+      c.beginPath();c.moveTo(pt[0],pt[1]+2);c.quadraticCurveTo(mx,my+2,ex,ey+2);c.stroke();
+      c.globalAlpha=0.5+r()*0.3;c.strokeStyle="#9a5f16";c.lineWidth=Math.max(1.1,prx*0.02);
+      c.beginPath();c.moveTo(pt[0],pt[1]);c.quadraticCurveTo(mx,my,ex,ey);c.stroke();
+    }
+    c.globalAlpha=1;
+    texSpeck(c,p,prx,pry,r,200,["#ffffff","#ffe9b8"],0.6,1.6,0.3,0.8);
+    texBlotch(c,p,prx,pry,r,12,["#ffd23e","#fff3b0"],0.14,0.34,0.08,0.26);
+    texDroplets(c,p,prx,pry,r,20,1.4,3.4,0.55);
+  }else if(n==="爆浆荷包蛋"){
+    if(p.rx>0.8){ /* egg white: bubbles, lacy crisped edge, oil sheen */
+      texBlotch(c,p,prx,pry,r,24,["#ffffff","#f7e8c8","#efe0c2"],0.14,0.34);
+      for(i=0;i<texCount(prx,64);i++){
+        pt=texPoint(p,prx,pry,r);rad=(2+r()*6)*Math.max(prx,pry)/110;
+        c.globalAlpha=0.28+r()*0.3;c.strokeStyle="#d8c49c";c.lineWidth=Math.max(0.8,prx*0.008);
+        c.beginPath();c.arc(pt[0],pt[1],rad,0,6.283);c.stroke();
+        c.globalAlpha=0.5;c.fillStyle="#ffffff";
+        c.beginPath();c.ellipse(pt[0]-rad*0.3,pt[1]-rad*0.35,rad*0.34,rad*0.2,-0.6,0,6.283);c.fill();
+      }
+      c.globalAlpha=1;
+      for(i=0;i<texCount(prx,150);i++){ /* golden lace around the rim */
+        a=r()*6.283;rad=0.86+r()*0.15;
+        c.globalAlpha=0.25+r()*0.55;
+        c.fillStyle=["#d89a4a","#b9782e","#eec27a"][Math.floor(r()*3)];
+        c.beginPath();
+        c.ellipse(Math.cos(a)*rad*prx,Math.sin(a)*rad*pry,(1+r()*3.2)*prx/110,(0.8+r()*2)*prx/110,r()*3,0,6.283);
+        c.fill();
+      }
+      c.globalAlpha=1;
+      texDroplets(c,p,prx,pry,r,30,1.4,3.6,0.6);
+    }else{ /* yolk dome: mottled, membrane wrinkles, wet shine */
+      texBlotch(c,p,prx,pry,r,20,["#dd7f06","#ffd970","#f59b0a","#c96a04"],0.14,0.34);
+      texStrokes(c,p,prx,pry,r,18,"#c96a04",0.14,0.32,1,2.2,0.24,false);
+      texSpeck(c,p,prx,pry,r,90,["#ffe6a8","#dd7f06"],0.5,1.4,0.2,0.5);
+      texDroplets(c,p,prx,pry,r,14,1.4,3.2,0.8);
+    }
+  }else if(n==="开心果甜甜圈"){
+    texBlotch(c,p,prx,pry,r,22,["#2a140a","#7a4a34","#54301f"],0.14,0.34);
+    texSpeck(c,p,prx,pry,r,130,["#8a5f42","#241207"],0.5,1.4,0.15,0.45);
+    /* crushed pistachio: green bits with skin flecks and tiny shadows */
+    texSeeds(c,p,prx,pry,r,120,["#93c96e","#5e8a3e"],2.2,4.6,0.95,false);
+    texSpeck(c,p,prx,pry,r,70,["#c9a86a","#7a5a34","#dce8b8"],0.8,2.0,0.4,0.85);
+  }else if(n==="蛋黄酥"){
+    /* flaky layers, egg-wash toast, sesame */
+    texBlotch(c,p,prx,pry,r,26,["#b9781e","#ffd98a","#e8a83e"],0.12,0.32);
+    for(i=1;i<=6;i++){
+      c.globalAlpha=0.3;c.strokeStyle="#fff0c8";c.lineWidth=Math.max(1.4,prx*0.02);
+      c.beginPath();c.ellipse(0,pry*0.02,prx*i/6.4,pry*i/6.4,0,0.3+r()*0.8,4.4+r()*1.4);c.stroke();
+      c.globalAlpha=0.36;c.strokeStyle="#9a5f16";
+      c.beginPath();c.ellipse(0,-pry*0.015,prx*i/6.4,pry*i/6.4,0,2.6+r()*0.8,6.1);c.stroke();
+    }
+    c.globalAlpha=1;
+    texStrokes(c,p,prx,pry,r,60,"#c98a2e",0.16,0.4,1,2.4,0.14,false);
+    texSeeds(c,p,prx,pry,r,46,["#fdf3d8","#d8b878"],2.4,3.8,0.95,false);
+    texDroplets(c,p,prx,pry,r,16,1.4,3,0.5);
+  }else if(n==="牛乳棒"||n==="纯牛奶砖"||n==="白玉团子"){
+    /* milk / mochi: powder dust, matte cream variation, hairline cracks */
+    texBlotch(c,p,prx,pry,r,20,["#ffffff","#f3e2c4","#ead8ba"],0.14,0.32);
+    texSpeck(c,p,prx,pry,r,420,["#ffffff","#fdf6e8"],0.6,1.8,0.3,0.8);
+    texSpeck(c,p,prx,pry,r,90,["#dcc49c","#cbb287"],0.45,1.1,0.07,0.22);
+    texStrokes(c,p,prx,pry,r,12,"#d8c49c",0.16,0.36,0.7,1.4,0.2,false);
+    if(n==="牛乳棒"){ /* soft ridge running down the stick */
+      var lg=c.createLinearGradient(-prx,0,prx,0);
+      lg.addColorStop(0,"rgba(190,160,115,0.30)");lg.addColorStop(0.38,"rgba(255,255,255,0.34)");
+      lg.addColorStop(0.62,"rgba(255,255,255,0.05)");lg.addColorStop(1,"rgba(170,140,100,0.34)");
+      c.fillStyle=lg;c.fillRect(-prx,-pry,prx*2,pry*2);
+    }
+  }else if(n==="红豆年糕"){
+    texBlotch(c,p,prx,pry,r,20,["#ffffff","#ecd3a4","#f7e8c8"],0.12,0.3);
+    texSpeck(c,p,prx,pry,r,340,["#ffffff","#fdf6e8"],0.6,1.8,0.3,0.8);
+    /* red beans showing through the mochi */
+    texSeeds(c,p,prx,pry,r,36,["#7c2a28","#4e1815"],5.6,9.5,0.95,false);
+    texStrokes(c,p,prx,pry,r,14,"#d8ba8a",0.16,0.36,0.8,1.6,0.18,false);
+  }else if(n==="椰奶小方"){
+    texBlotch(c,p,prx,pry,r,12,["#ffffff","#dff3ee","#eef7f2"],0.16,0.36);
+    /* desiccated coconut shreds */
+    texStrokes(c,p,prx,pry,r,150,"#cfe0d8",0.35,0.7,1.4,2.6,0.16,false);
+    texStrokes(c,p,prx,pry,r,150,"#ffffff",0.5,0.95,1.2,2.2,0.15,false);
+    texSpeck(c,p,prx,pry,r,160,["#ffffff"],0.6,1.6,0.35,0.85);
+    texDroplets(c,p,prx,pry,r,12,1.2,2.8,0.5);
+  }else if(n==="牛奶豆糕"){
+    texBlotch(c,p,prx,pry,r,22,["#fff8dc","#f7d774","#e8c86a"],0.12,0.3);
+    /* pressed mould grooves, soft shadow + highlight, not flat checker */
+    var cell=prx*0.36,gx,gy;
+    for(gy=0;gy<6;gy++)for(gx=0;gx<6;gx++){
+      if((gx+gy)%2)continue;
+      c.globalAlpha=0.20;c.fillStyle="#ddae3a";
+      c.fillRect(-prx+gx*cell,-pry+gy*cell,cell,cell);
+      c.globalAlpha=0.28;c.fillStyle="#ffffff";
+      c.fillRect(-prx+gx*cell,-pry+gy*cell,cell,Math.max(1.4,prx*0.02));
+      c.globalAlpha=0.24;c.fillStyle="#b98a2a";
+      c.fillRect(-prx+gx*cell,-pry+(gy+1)*cell-Math.max(1.4,prx*0.02),cell,Math.max(1.4,prx*0.02));
+    }
+    c.globalAlpha=1;
+    texSpeck(c,p,prx,pry,r,300,["#ffffff","#fdf0c0"],0.6,1.7,0.3,0.75);
+    texStrokes(c,p,prx,pry,r,12,"#ddba6a",0.14,0.32,0.8,1.6,0.16,false);
+  }else if(n==="爆汁蜜橘"){
+    /* orange peel: dense oil-gland dimples, each with a lit rim */
+    texBlotch(c,p,prx,pry,r,26,["#c25708","#ffc266","#f07d12","#d86a10"],0.12,0.32);
+    texStrokes(c,p,prx,pry,r,20,"#c25708",0.12,0.28,1.2,2.6,0.3,true);
+    var uu=Math.max(prx,pry)/110;
+    for(i=0;i<texCount(prx,620);i++){
+      pt=texPoint(p,prx,pry,r);
+      var ds=(1.1+r()*1.7)*uu;
+      c.globalAlpha=0.3+r()*0.4;c.fillStyle="#b34e06";
+      c.beginPath();c.arc(pt[0],pt[1],ds,0,6.283);c.fill();
+      c.globalAlpha=0.4+r()*0.4;c.fillStyle="#ffd9a0";
+      c.beginPath();c.arc(pt[0]-ds*0.45,pt[1]-ds*0.5,ds*0.5,0,6.283);c.fill();
+    }
+    c.globalAlpha=1;
+    /* stem and leaf */
+    c.save();c.translate(-prx*0.06,-pry*0.76);
+    c.fillStyle="#6e5636";
+    c.beginPath();c.ellipse(0,0,prx*0.055,pry*0.075,0.2,0,6.283);c.fill();
+    c.rotate(-0.5);
+    var leaf=c.createLinearGradient(0,0,prx*0.42,0);
+    leaf.addColorStop(0,"#5e9a4a");leaf.addColorStop(1,"#356b2a");
+    c.fillStyle=leaf;
+    c.beginPath();c.moveTo(0,0);
+    c.quadraticCurveTo(prx*0.2,-pry*0.13,prx*0.44,-pry*0.03);
+    c.quadraticCurveTo(prx*0.2,pry*0.07,0,0);c.fill();
+    c.strokeStyle="rgba(230,250,210,0.6)";c.lineWidth=Math.max(1,prx*0.012);
+    c.beginPath();c.moveTo(prx*0.02,-pry*0.008);
+    c.quadraticCurveTo(prx*0.22,-pry*0.045,prx*0.42,-pry*0.03);c.stroke();
+    c.restore();
+    texDroplets(c,p,prx,pry,r,18,1.4,3.2,0.55);
+  }else if(n==="青苹果片"){
+    if(p.rx>0.85){ /* skin rim: glossy, lenticel dots, blush */
+      texBlotch(c,p,prx,pry,r,24,["#35854c","#a3dcb0","#e8d86a","#5cb874"],0.14,0.34);
+      texSpeck(c,p,prx,pry,r,260,["#e8f7d8","#ffffff"],0.6,1.5,0.25,0.65);
+      texSpeck(c,p,prx,pry,r,120,["#2a6b3c"],0.5,1.2,0.15,0.4);
+    }else{ /* cut flesh: radial fibres, juicy cells, core and seeds */
+      texBlotch(c,p,prx,pry,r,22,["#ffffff","#e2f2c8","#f4fbe8","#cfe8a8"],0.14,0.34);
+      c.lineCap="round";
+      for(i=0;i<texCount(prx,90);i++){
+        a=r()*6.283;rad=0.16+r()*0.76;
+        c.globalAlpha=0.24+r()*0.34;c.strokeStyle="#9ec474";
+        c.lineWidth=Math.max(0.8,prx*0.009);
+        c.beginPath();
+        c.moveTo(Math.cos(a)*prx*0.1,Math.sin(a)*pry*0.1);
+        c.quadraticCurveTo(Math.cos(a+0.08)*prx*rad*0.6,Math.sin(a+0.08)*pry*rad*0.6,
+                           Math.cos(a)*prx*rad,Math.sin(a)*pry*rad);
+        c.stroke();
+      }
+      c.globalAlpha=1;
+      texSpeck(c,p,prx,pry,r,300,["#ffffff","#dcefb8"],0.6,1.6,0.25,0.65);
+      var cg=c.createRadialGradient(0,0,1,0,0,prx*0.3);
+      cg.addColorStop(0,"rgba(250,252,230,0.95)");cg.addColorStop(1,"rgba(250,252,230,0)");
+      c.fillStyle=cg;c.beginPath();c.ellipse(0,0,prx*0.3,pry*0.3,0,0,6.283);c.fill();
+      for(i=0;i<5;i++){
+        a=i/5*6.283-1.57;
+        c.save();c.translate(Math.cos(a)*prx*0.14,Math.sin(a)*pry*0.14);c.rotate(a+1.57);
+        var sg2=c.createRadialGradient(-prx*0.015,-pry*0.03,1,0,0,prx*0.09);
+        sg2.addColorStop(0,"#a87c4a");sg2.addColorStop(1,"#4e3418");
+        c.fillStyle=sg2;
+        c.beginPath();c.ellipse(0,0,prx*0.05,pry*0.105,0,0,6.283);c.fill();
+        c.fillStyle="rgba(255,255,255,0.65)";
+        c.beginPath();c.ellipse(-prx*0.014,-pry*0.034,prx*0.013,pry*0.026,-0.4,0,6.283);c.fill();
+        c.restore();
+      }
+      texDroplets(c,p,prx,pry,r,34,1.4,3.4,0.7);
+    }
+  }else if(n==="爆浆烤红薯"){
+    if(p.rx>0.8){ /* roasted skin: char, wrinkles, caramel weeping */
+      texBlotch(c,p,prx,pry,r,34,["#3c1e0e","#8a4630","#5e2c1a","#a3552a"],0.16,0.4);
+      texStrokes(c,p,prx,pry,r,46,"#2e1608",0.2,0.45,1.2,3,0.22,false);
+      texStrokes(c,p,prx,pry,r,26,"#c98a5a",0.16,0.38,1,2.2,0.2,false);
+      texStrokes(c,p,prx,pry,r,18,"#f2a03e",0.3,0.65,1.6,3.4,0.2,false);
+      texSpeck(c,p,prx,pry,r,260,["#241207","#c98a5a"],0.6,1.8,0.2,0.6);
+      texBlotch(c,p,prx,pry,r,12,["#e88a2a","#ffb03a"],0.16,0.4,0.06,0.22);
+      texDroplets(c,p,prx,pry,r,20,1.6,3.8,0.7);
+    }else{ /* cut end: fibrous honeyed flesh */
+      texBlotch(c,p,prx,pry,r,20,["#ffd98a","#e88a2a","#f0b34e","#c96a1e"],0.16,0.38);
+      texStrokes(c,p,prx,pry,r,70,"#ffe6a8",0.25,0.55,1.2,2.6,0.24,false);
+      texStrokes(c,p,prx,pry,r,40,"#c96a1e",0.18,0.4,1,2.2,0.2,false);
+      texDroplets(c,p,prx,pry,r,22,1.6,3.8,0.8);
+    }
+  }else if(n==="芒果糯米饭"){
+    if(p.x<0){ /* sticky rice: individual grains in coconut milk */
+      texBlotch(c,p,prx,pry,r,18,["#ffffff","#f3e8ce","#fdf6e8"],0.16,0.36);
+      var u2=Math.max(prx,pry)/110;
+      for(i=0;i<texCount(prx,260);i++){
+        pt=texPoint(p,prx,pry,r);
+        var gl=(5+r()*5)*u2,gw=gl*0.34,gr2=r()*3.14;
+        c.save();c.translate(pt[0],pt[1]);c.rotate(gr2);
+        c.globalAlpha=0.3;c.fillStyle="#cbb287";
+        c.beginPath();c.ellipse(u2*0.8,u2*1.1,gl/2,gw/2,0,0,6.283);c.fill();
+        c.globalAlpha=0.92;
+        var gg=c.createLinearGradient(0,-gw/2,0,gw/2);
+        gg.addColorStop(0,"#ffffff");gg.addColorStop(0.55,"#fdf6e4");gg.addColorStop(1,"#e2d2ae");
+        c.fillStyle=gg;
+        c.beginPath();c.ellipse(0,0,gl/2,gw/2,0,0,6.283);c.fill();
+        c.globalAlpha=0.6;c.fillStyle="#ffffff";
+        c.beginPath();c.ellipse(-gl*0.16,-gw*0.2,gl*0.2,gw*0.18,-0.3,0,6.283);c.fill();
+        c.restore();
+      }
+      c.globalAlpha=1;
+      texDroplets(c,p,prx,pry,r,20,1.6,3.6,0.6);
+    }else{ /* mango cheek: smooth, fibrous, juice-wet */
+      texBlotch(c,p,prx,pry,r,24,["#ffd970","#ef8a10","#f7b81c","#e8760a"],0.14,0.36);
+      texStrokes(c,p,prx,pry,r,54,"#ffe9a8",0.18,0.42,1.2,2.6,0.3,true);
+      texStrokes(c,p,prx,pry,r,30,"#d8760a",0.14,0.34,1,2.2,0.26,true);
+      texDroplets(c,p,prx,pry,r,36,1.6,4,0.85);
+    }
+  }else if(n==="蜜汁黄桃"){
+    /* peach half: blush toward the pit, fibres, juice */
+    texBlotch(c,p,prx,pry,r,26,["#ffe6a8","#f2794a","#f9c25e","#ffb08a"],0.14,0.36);
+    var cavX=(p.x<0?1:-1)*prx*0.7;
+    var bl=c.createRadialGradient(cavX,0,2,cavX,0,prx*0.85);
+    bl.addColorStop(0,"rgba(228,80,52,0.62)");bl.addColorStop(1,"rgba(228,80,52,0)");
+    c.fillStyle=bl;c.fillRect(-prx,-pry,prx*2,pry*2);
+    c.lineCap="round";
+    for(i=0;i<texCount(prx,70);i++){
+      a=r()*6.283;rad=0.3+r()*0.68;
+      c.globalAlpha=0.15+r()*0.28;c.strokeStyle="#e09430";
+      c.lineWidth=Math.max(0.8,prx*0.009);
+      c.beginPath();c.moveTo(cavX,0);
+      c.quadraticCurveTo(cavX+Math.cos(a)*prx*rad*0.5,Math.sin(a)*pry*rad*0.5,
+                         cavX+Math.cos(a)*prx*rad,Math.sin(a)*pry*rad);
+      c.stroke();
+    }
+    c.globalAlpha=1;
+    var cav=c.createRadialGradient(cavX-prx*0.05,-pry*0.06,2,cavX,0,prx*0.42);
+    cav.addColorStop(0,"rgba(132,48,24,0.92)");cav.addColorStop(0.65,"rgba(196,92,46,0.55)");
+    cav.addColorStop(1,"rgba(200,100,50,0)");
+    c.fillStyle=cav;
+    c.beginPath();c.ellipse(cavX,0,prx*0.4,pry*0.46,0,0,6.283);c.fill();
+    texSpeck(c,p,prx,pry,r,240,["#ffffff","#ffe6c8"],0.45,1.1,0.12,0.4);
+    if(p.x>0){ /* crease where the two cheeks meet */
+      c.strokeStyle="rgba(150,70,36,0.55)";c.lineWidth=Math.max(1.6,prx*0.03);c.lineCap="round";
+      c.beginPath();c.moveTo(-prx*0.86,-pry*0.72);
+      c.quadraticCurveTo(-prx*0.98,0,-prx*0.86,pry*0.72);c.stroke();
+      c.strokeStyle="rgba(255,240,220,0.5)";c.lineWidth=Math.max(1.1,prx*0.02);
+      c.beginPath();c.moveTo(-prx*0.8,-pry*0.7);
+      c.quadraticCurveTo(-prx*0.92,0,-prx*0.8,pry*0.7);c.stroke();
+    }
+    texDroplets(c,p,prx,pry,r,40,1.6,4.2,0.9);
+  }else if(n==="糖炒栗子"){
+    /* glossy shell, rough tan base, sugar shine */
+    texBlotch(c,p,prx,pry,r,20,["#42200e","#a05a34","#6e3418"],0.14,0.36);
+    var sheen=c.createLinearGradient(-prx,0,prx,0);
+    sheen.addColorStop(0,"rgba(30,14,6,0.4)");sheen.addColorStop(0.34,"rgba(255,220,180,0.4)");
+    sheen.addColorStop(0.55,"rgba(255,255,255,0.06)");sheen.addColorStop(1,"rgba(30,14,6,0.46)");
+    c.fillStyle=sheen;c.fillRect(-prx,-pry,prx*2,pry*2);
+    texStrokes(c,p,prx,pry,r,30,"#3c1a0c",0.16,0.38,0.9,2,0.26,true);
+    /* pale rough cap at the top */
+    var cap=c.createLinearGradient(0,-pry,0,pry*0.05);
+    cap.addColorStop(0,"rgba(247,220,154,0.94)");cap.addColorStop(0.62,"rgba(238,194,94,0.62)");
+    cap.addColorStop(1,"rgba(238,194,94,0)");
+    c.fillStyle=cap;
+    c.beginPath();c.ellipse(0,-pry*0.68,prx*0.94,pry*0.44,0,0,6.283);c.fill();
+    for(i=0;i<texCount(prx,170);i++){
+      a=r()*6.283;rad=Math.sqrt(r());
+      c.globalAlpha=0.25+r()*0.5;
+      c.fillStyle=["#c9a86a","#a87c42","#f7e2ae"][Math.floor(r()*3)];
+      c.beginPath();
+      c.ellipse(Math.cos(a)*rad*prx*0.9,-pry*0.68+Math.sin(a)*rad*pry*0.4,
+                (0.7+r()*1.6)*prx/110,(0.6+r()*1.2)*prx/110,r()*3,0,6.283);
+      c.fill();
+    }
+    c.globalAlpha=1;
+    texDroplets(c,p,prx,pry,r,14,1.4,3.2,0.7);
+  }else if(n==="焦糖珍珠奶茶"){
+    /* milk-tea surface: caramel ribbons, foam, glossy pearls */
+    texBlotch(c,p,prx,pry,r,26,["#a8763e","#f2d4ae","#c98f5a","#8a5a2e"],0.14,0.36);
+    c.lineCap="round";
+    for(i=0;i<9;i++){
+      a=r()*6.283;rad=prx*(0.2+r()*0.65);
+      c.globalAlpha=0.2+r()*0.26;
+      c.strokeStyle=i%2?"#8a5a2e":"#f7e2c4";
+      c.lineWidth=prx*(0.05+r()*0.09);
+      c.beginPath();
+      c.arc(Math.cos(a)*prx*0.18,Math.sin(a)*pry*0.18,rad,a,a+1.4+r()*2.2);
+      c.stroke();
+    }
+    c.globalAlpha=1;
+    texDroplets(c,p,prx,pry,r,70,1.2,3.4,0.55);
+    texSeeds(c,p,prx,pry,r,38,["#4a2c18","#241207"],7,11.5,0.96,true);
+  }else if(n==="桂花酒酿"){
+    if(p.rx>0.8){ /* sweet soup: rice grains, osmanthus, bubbles */
+      texBlotch(c,p,prx,pry,r,24,["#fff3b0","#e8b84e","#f7d774"],0.14,0.34);
+      texSeeds(c,p,prx,pry,r,90,["#fffaf0","#e8d8ae"],3.4,5.6,0.85,false);
+      var u3=Math.max(prx,pry)/110;
+      for(i=0;i<texCount(prx,80);i++){ /* tiny four-petal osmanthus */
+        pt=texPoint(p,prx,pry,r);
+        c.globalAlpha=0.75+r()*0.25;
+        c.fillStyle=["#f5a81c","#f7c23e","#e88a10"][Math.floor(r()*3)];
+        for(var pet=0;pet<4;pet++){
+          var pa=pet*1.57+r();
+          c.beginPath();
+          c.ellipse(pt[0]+Math.cos(pa)*1.7*u3,pt[1]+Math.sin(pa)*1.7*u3,1.7*u3,1.15*u3,pa,0,6.283);
+          c.fill();
+        }
+      }
+      c.globalAlpha=1;
+      texDroplets(c,p,prx,pry,r,44,1.2,3.2,0.6);
+    }else{ /* tangyuan ball */
+      texBlotch(c,p,prx,pry,r,10,["#ffffff","#f3e2c4"],0.16,0.36);
+      texSpeck(c,p,prx,pry,r,90,["#ffffff"],0.6,1.5,0.3,0.7);
+      texDroplets(c,p,prx,pry,r,8,1.4,3,0.7);
+    }
+  }else if(n==="玉米浓汤"){
+    texBlotch(c,p,prx,pry,r,26,["#fff3b8","#f5cf3e","#e8b81c","#fff8dc"],0.14,0.36);
+    c.lineCap="round";
+    for(i=0;i<8;i++){
+      a=r()*6.283;rad=prx*(0.18+r()*0.66);
+      c.globalAlpha=0.18+r()*0.24;c.strokeStyle=i%2?"#fff8dc":"#e8b81c";
+      c.lineWidth=prx*(0.05+r()*0.08);
+      c.beginPath();c.arc(0,0,rad,a,a+1.6+r()*2);c.stroke();
+    }
+    c.globalAlpha=1;
+    texSeeds(c,p,prx,pry,r,48,["#ffd23e","#e8a81c"],5.5,8.5,0.95,false);
+    texSpeck(c,p,prx,pry,r,80,["#5e8a3e","#3c2110"],0.6,1.5,0.3,0.7);
+    texDroplets(c,p,prx,pry,r,40,1.6,4,0.75);
+  }else if(n==="香辣藕片"){
+    /* lotus slice in chilli oil: holes with depth, flakes, sesame */
+    texBlotch(c,p,prx,pry,r,26,["#962e12","#f28a5a","#c94a24","#e86a3a"],0.14,0.36);
+    texStrokes(c,p,prx,pry,r,44,"#f7c8a8",0.16,0.38,1,2.4,0.2,false);
+    for(i=0;i<9;i++){
+      var hx2,hy2;
+      if(i<8){a=i/8*6.283;hx2=Math.cos(a)*prx*0.56;hy2=Math.sin(a)*pry*0.56}
+      else{hx2=0;hy2=0}
+      var hr2=prx*(i<8?0.175:0.135);
+      c.save();c.translate(hx2,hy2);if(i<8)c.rotate(a);
+      var hg=c.createRadialGradient(-hr2*0.3,-hr2*0.35,1,0,0,hr2*1.3);
+      hg.addColorStop(0,"#fbeed8");hg.addColorStop(0.62,"#eecfae");
+      hg.addColorStop(0.88,"#c98a5e");hg.addColorStop(1,"rgba(120,50,24,0.9)");
+      c.fillStyle=hg;
+      c.beginPath();c.ellipse(0,0,hr2*1.18,hr2*0.8,0,0,6.283);c.fill();
+      c.strokeStyle="rgba(255,240,220,0.55)";c.lineWidth=Math.max(1,prx*0.012);
+      c.beginPath();c.ellipse(0,hr2*0.1,hr2*1.18,hr2*0.8,0,0.4,2.6);c.stroke();
+      c.restore();
+    }
+    texBlotch(c,p,prx,pry,r,14,["#c22e12","#e85a2a"],0.18,0.42,0.08,0.3);
+    texSpeck(c,p,prx,pry,r,150,["#a81e08","#e83a1e","#6e1406"],1,2.8,0.4,0.9,true);
+    texSeeds(c,p,prx,pry,r,34,["#fdf3d8","#d8b878"],2.2,3.4,0.92,false);
+    texDroplets(c,p,prx,pry,r,30,1.6,3.8,0.8);
+  }else if(n==="草莓猫爪"){
+    texBlotch(c,p,prx,pry,r,16,["#ffffff","#ffb3c6","#ffe0e8"],0.14,0.34);
+    texSpeck(c,p,prx,pry,r,180,["#ffffff"],0.6,1.6,0.3,0.75);
+    if(p.c[1]!=="#fdf0f2") /* pink pads carry tiny strawberry seeds */
+      texSpeck(c,p,prx,pry,r,60,["#fff0e0","#f7d8a8"],0.7,1.5,0.4,0.8,true);
+    texDroplets(c,p,prx,pry,r,14,1.4,3.2,0.65);
+  }else if(n==="薄荷生巧"){
+    /* nama chocolate: cocoa-dusted matte top, mint flecks, hairlines */
+    texBlotch(c,p,prx,pry,r,28,["#241207","#6b4230","#472818","#7a5a42"],0.16,0.4);
+    texSpeck(c,p,prx,pry,r,520,["#8a6a4e","#5e4230","#a8875e"],0.6,1.9,0.2,0.6);
+    texSpeck(c,p,prx,pry,r,90,["#7fe0bd","#4ab88f","#a8e6cf"],0.8,2.2,0.4,0.9,true);
+    texStrokes(c,p,prx,pry,r,16,"#1c0d05",0.2,0.42,0.8,1.8,0.2,false);
+    texBlotch(c,p,prx,pry,r,8,["#a8e6cf"],0.05,0.14,0.1,0.3);
+  }else{
+    texBlotch(c,p,prx,pry,r,24,[p.c[0],p.c[2]],0.1,0.28);
+    texSpeck(c,p,prx,pry,r,220,["#ffffff","#5e4028"],0.6,1.6,0.15,0.45);
+  }
+}
+function drawPart(c,p,cx,cy,rx,ry,alpha,seed,flatFill){
+  var prx=p.rx*rx,pry=p.ry*ry;
+  c.save();
+  c.globalAlpha=alpha;
+  c.translate(cx+p.x*rx,cy+p.y*ry);if(p.rot)c.rotate(p.rot);
+  var r=mulberry((seed||7)*131+Math.round((p.x+2)*100)+Math.round((p.y+2)*37)+Math.round(p.rx*71));
+  if(flatFill){
+    /* revealed filling: viscous, granular, bubbly, wet-lit, dark rim */
+    pathPart(c,p,prx,pry,seed);
+    var fg=c.createRadialGradient(-prx*0.38,-pry*0.46,Math.max(2,prx*0.07),0,0,Math.max(prx,pry)*1.34);
+    fg.addColorStop(0,mix(flatFill[0],"#ffffff",0.22));
+    fg.addColorStop(0.42,flatFill[0]);
+    fg.addColorStop(0.78,flatFill[1]);
+    fg.addColorStop(1,mix(flatFill[1],"#4a2a10",0.34));
+    c.fillStyle=fg;c.fill("evenodd");
+    c.clip("evenodd");
+    texBlotch(c,p,prx,pry,r,30,[flatFill[0],flatFill[1],"#ffffff"],0.12,0.34);
+    c.lineCap="round";
+    for(var si=0;si<10;si++){ /* creamy swirl folds */
+      var sa=r()*6.283,srad=prx*(0.16+r()*0.68);
+      c.globalAlpha=0.16+r()*0.24;
+      c.strokeStyle=si%2?"#ffffff":mix(flatFill[1],"#4a2a10",0.25);
+      c.lineWidth=prx*(0.035+r()*0.06);
+      c.beginPath();c.arc(0,0,srad,sa,sa+1.3+r()*2.1);c.stroke();
+    }
+    c.globalAlpha=1;
+    texSpeck(c,p,prx,pry,r,320,["#ffffff",mix(flatFill[1],"#4a2a10",0.4)],0.5,1.5,0.14,0.45);
+    texDroplets(c,p,prx,pry,r,44,1.6,4.2,0.85);
+    pathPart(c,p,prx,pry,seed);
+    c.strokeStyle="rgba(74,42,16,0.30)";c.lineWidth=Math.max(2,prx*0.07);c.stroke();
+    c.restore();return;
+  }
+  /* soft contact shadow the part casts on whatever is beneath it */
+  c.save();
+  c.translate(prx*0.035,pry*0.07);
+  pathPart(c,p,prx,pry,seed);
+  c.shadowColor="rgba(80,48,22,0.42)";
+  c.shadowBlur=Math.min(prx,pry)*0.16;
+  c.fillStyle="rgba(80,48,22,0.20)";
+  c.fill("evenodd");
+  c.restore();
+  /* volumetric base: lit from upper-left, dirty darkening at the rim */
+  pathPart(c,p,prx,pry,seed);
+  var g=c.createRadialGradient(-prx*0.4,-pry*0.5,Math.max(2,prx*0.06),prx*0.08,pry*0.1,Math.max(prx,pry)*1.36);
+  g.addColorStop(0,mix(p.c[0],"#ffffff",0.20));
+  g.addColorStop(0.3,p.c[0]);
+  g.addColorStop(0.58,p.c[1]);
+  g.addColorStop(0.84,mix(p.c[1],p.c[2],0.72));
+  g.addColorStop(1,mix(p.c[2],"#2e1c0e",0.26));
+  c.fillStyle=g;c.fill("evenodd");
+  c.clip("evenodd");
+  /* broad tonal variation before the fine detail */
+  texBlotch(c,p,prx,pry,r,30,[mix(p.c[0],"#ffffff",0.3),mix(p.c[2],"#4a2f18",0.35),p.c[1]],0.08,0.24);
+  paintFoodTexture(c,p,prx,pry,r);
+  /* form shading: top light, belly shadow, warm bounce underneath */
+  var shade=c.createLinearGradient(0,-pry,0,pry);
+  shade.addColorStop(0,"rgba(255,255,255,0.16)");
+  shade.addColorStop(0.42,"rgba(255,255,255,0)");
+  shade.addColorStop(0.8,"rgba(70,36,10,0.12)");
+  shade.addColorStop(1,"rgba(46,24,6,0.34)");
+  c.fillStyle=shade;c.fillRect(-prx,-pry,prx*2,pry*2);
+  var bounce=c.createRadialGradient(prx*0.3,pry*0.95,2,prx*0.3,pry*0.95,prx*0.95);
+  bounce.addColorStop(0,"rgba(255,214,170,0.20)");bounce.addColorStop(1,"rgba(255,214,170,0)");
+  c.fillStyle=bounce;c.fillRect(-prx,-pry,prx*2,pry*2);
+  /* rim: ambient occlusion inside the edge, lit lip on top */
+  pathPart(c,p,prx,pry,seed);
+  c.strokeStyle="rgba(52,30,12,0.17)";
+  c.lineWidth=Math.max(2.2,prx*0.07);c.stroke();
+  pathPart(c,p,prx,pry,seed);
+  var rim=c.createLinearGradient(0,-pry,0,pry);
+  rim.addColorStop(0,"rgba(255,255,255,"+(0.34+glossOf(p)*0.3)+")");
+  rim.addColorStop(0.45,"rgba(255,255,255,0)");
+  rim.addColorStop(1,"rgba(40,20,6,0.30)");
+  c.strokeStyle=rim;c.lineWidth=Math.max(1.4,prx*0.038);c.stroke();
+  /* fine grain over everything, like a real surface up close */
+  var gn=texCount(prx,520),gu=Math.max(prx,pry)/110;
+  for(var f=0;f<gn;f++){
+    var pt=texPoint(p,prx,pry,r);
+    c.globalAlpha=0.05+r()*0.13;
+    c.fillStyle=r()<0.5?"#ffffff":"#3c2410";
+    c.beginPath();c.arc(pt[0],pt[1],(0.5+r()*1.1)*gu,0,6.283);c.fill();
+  }
+  c.globalAlpha=alpha;
+  /* specular: broad sheen scaled by how wet / glossy the food is */
+  var gloss=glossOf(p);
+  c.save();
+  c.translate(-prx*0.38,-pry*0.5);c.rotate(-0.55);c.scale(1,0.42);
+  var spec=c.createRadialGradient(0,0,1,0,0,prx*0.46);
+  spec.addColorStop(0,"rgba(255,255,255,"+(0.16+gloss*0.44)+")");
+  spec.addColorStop(0.55,"rgba(255,255,255,"+(gloss*0.16)+")");
+  spec.addColorStop(1,"rgba(255,255,255,0)");
+  c.fillStyle=spec;c.beginPath();c.arc(0,0,prx*0.46,0,6.283);c.fill();
+  c.restore();
+  if(gloss>0.42){ /* tight wet sparkle points */
+    c.save();
+    c.translate(-prx*0.42,-pry*0.54);c.rotate(-0.55);c.scale(1,0.4);
+    var hot=c.createRadialGradient(0,0,1,0,0,prx*0.17);
+    hot.addColorStop(0,"rgba(255,255,255,"+(0.35+gloss*0.45)+")");
+    hot.addColorStop(1,"rgba(255,255,255,0)");
+    c.fillStyle=hot;c.beginPath();c.arc(0,0,prx*0.17,0,6.283);c.fill();
+    c.restore();
+    texDroplets(c,p,prx,pry,r,Math.round(10+gloss*22),1.3,3.4,0.4+gloss*0.45);
+  }
+  c.restore();
+}
+function drawLabel(c,cx,cy,rx,alpha,dark){
+  if(alpha<=0.02)return;
+  c.save();
+  c.globalAlpha=alpha;
+  c.translate(cx,cy);
+  c.textAlign="center";c.textBaseline="middle";
+  var col=dark?"rgba(46,32,19,0.92)":"rgba(255,250,238,0.95)";
+  c.fillStyle=col;
+  var fs=Math.max(13,rx*0.21);
+  c.font="900 "+fs+"px 'Songti SC','STSong','Noto Serif SC',serif";
+  var tw=c.measureText(item.short).width;
+  c.fillText(item.short,-fs*0.34,0);
+  /* red seal stamp */
+  var sx=tw/2-fs*0.34+fs*0.52,sy=-fs*0.08,sw=fs*0.52,sh=fs*1.02;
+  c.save();c.translate(sx,sy);c.rotate(0.03);
+  c.strokeStyle=dark?"rgba(165,42,34,0.95)":"rgba(255,214,190,0.95)";
+  c.lineWidth=Math.max(1.2,fs*0.045);
+  rr(c,-sw/2,-sh/2,sw,sh,fs*0.07);c.stroke();
+  c.fillStyle=dark?"rgba(165,42,34,0.95)":"rgba(255,214,190,0.95)";
+  c.font="700 "+(fs*0.4)+"px 'Songti SC','STSong','Noto Serif SC',serif";
+  c.fillText(item.seal.charAt(0),0,-sh*0.24);
+  c.fillText(item.seal.charAt(1),0,sh*0.24);
+  c.restore();
+  /* english + side rules */
+  var ey=fs*0.78;
+  c.fillStyle=dark?"rgba(70,50,32,0.85)":"rgba(255,250,238,0.85)";
+  c.font="600 "+Math.max(7,fs*0.3)+"px Georgia,serif";
+  var en=item.en.split("").join(" ");
+  var ew=c.measureText(en).width;
+  c.fillText(en,-fs*0.1,ey);
+  c.strokeStyle=dark?"rgba(70,50,32,0.6)":"rgba(255,250,238,0.6)";
+  c.lineWidth=1;
+  c.beginPath();
+  c.moveTo(-fs*0.1-ew/2-fs*0.55,ey);c.lineTo(-fs*0.1-ew/2-fs*0.14,ey);
+  c.moveTo(-fs*0.1+ew/2+fs*0.14,ey);c.lineTo(-fs*0.1+ew/2+fs*0.55,ey);
+  c.stroke();
+  c.restore();
+}
+function labelIsDark(){
+  var c=hexRgb(item.parts[0].c[1]);
+  return (c[0]*0.3+c[1]*0.55+c[2]*0.15)>128;
+}
+function drawFood(){
+  if(texDirty)compositeTex();
+  ctx.save();
+  ctx.translate(food.x,food.y);ctx.rotate(jelly.rot);ctx.scale(jelly.sx,jelly.sy);ctx.translate(-food.x,-food.y);
+  /* contact shadow inside bag */
+  sampleBagDisp(food.x,food.y+food.ry,warpTmp);
+  ctx.save();
+  ctx.translate(food.x+food.rx*0.06+warpTmp.x*0.4,food.y+food.ry*0.96+warpTmp.y*0.4);ctx.scale(1,0.22);
+  var shR=food.rx*1.18*64/60;
+  ctx.drawImage(shadowSprite,-shR,-shR,shR*2,shR*2);
+  ctx.restore();
+  /* warped food: every mesh vertex carries its permanent dent offset,
+     so the texture itself sinks, bulges and smears where fingers went */
+  var i,j;
+  for(j=0;j<MH;j++)for(i=0;i<MW;i++){
+    var v=mesh[j*MW+i],k=(j*MW+i)*2;
+    posFlat[k]=food.x+(v.hx+v.px+v.ex)*food.rx;
+    posFlat[k+1]=food.y+(v.hy+v.py+v.ey)*food.ry;
+    /* food inside is carried by the stretching bag film */
+    sampleBagDisp(posFlat[k],posFlat[k+1],warpTmp);
+    posFlat[k]+=warpTmp.x*0.55;posFlat[k+1]+=warpTmp.y*0.55;
+  }
+  for(var t=0;t<triList.length;t+=3){
+    var a2=triList[t]*2,b2=triList[t+1]*2,c2=triList[t+2]*2;
+    var s0x=srcFlat[a2],s0y=srcFlat[a2+1],s1x=srcFlat[b2],s1y=srcFlat[b2+1],s2x=srcFlat[c2],s2y=srcFlat[c2+1];
+    var d0x=posFlat[a2],d0y=posFlat[a2+1],d1x=posFlat[b2],d1y=posFlat[b2+1],d2x=posFlat[c2],d2y=posFlat[c2+1];
+    var den=(s1x-s0x)*(s2y-s0y)-(s2x-s0x)*(s1y-s0y);
+    if(den<0.001&&den>-0.001)continue;
+    var ma=((d1x-d0x)*(s2y-s0y)-(d2x-d0x)*(s1y-s0y))/den;
+    var mb=((d1y-d0y)*(s2y-s0y)-(d2y-d0y)*(s1y-s0y))/den;
+    var mc=((d2x-d0x)*(s1x-s0x)-(d1x-d0x)*(s2x-s0x))/den;
+    var md=((d2y-d0y)*(s1x-s0x)-(d1y-d0y)*(s2x-s0x))/den;
+    var me=d0x-ma*s0x-mc*s0y, mf=d0y-mb*s0x-md*s0y;
+    /* expand a hair from the centroid so triangle seams never show */
+    var gx=(d0x+d1x+d2x)/3,gy=(d0y+d1y+d2y)/3;
+    var ex0=d0x-gx,ey0=d0y-gy,m0=Math.sqrt(ex0*ex0+ey0*ey0)||1;
+    var ex1=d1x-gx,ey1=d1y-gy,m1=Math.sqrt(ex1*ex1+ey1*ey1)||1;
+    var ex2=d2x-gx,ey2=d2y-gy,m2=Math.sqrt(ex2*ex2+ey2*ey2)||1;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(d0x+ex0/m0*0.7,d0y+ey0/m0*0.7);
+    ctx.lineTo(d1x+ex1/m1*0.7,d1y+ey1/m1*0.7);
+    ctx.lineTo(d2x+ex2/m2*0.7,d2y+ey2/m2*0.7);
+    ctx.closePath();ctx.clip();
+    ctx.transform(ma,mb,mc,md,me,mf);
+    ctx.drawImage(texCanvas,0,0);
+    ctx.restore();
+  }
+  /* dent shading: dark concave pit, bright bulging rim (one sprite).
+     Pits stay after the finger lifts; the active finger reads deeper. */
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(food.x,food.y,food.rx*1.10,food.ry*1.10,0,0,6.283);
+  ctx.clip();
+  function dentShade(ux,uy,rUnit,depth){
+    if(depth<=0.03)return;
+    sampleDispInto(ux,uy,dispTmp);
+    var cx=food.x+(ux+dispTmp.x*0.55)*food.rx;
+    var cy=food.y+(uy+dispTmp.y*0.55)*food.ry;
+    sampleBagDisp(cx,cy,warpTmp);cx+=warpTmp.x*0.55;cy+=warpTmp.y*0.55;
+    var half=rUnit*food.rx*1.28*128/120;
+    ctx.save();
+    ctx.translate(cx,cy);ctx.scale(1,food.ry/food.rx);
+    ctx.globalAlpha=depth>1?1:depth;
+    ctx.drawImage(dentSprite,-half,-half,half*2,half*2);
+    ctx.restore();
+  }
+  for(i=0;i<dents.length;i++)
+    dentShade(dents[i].x,dents[i].y,dents[i].r,dents[i].depth);
+  pointers.forEach(function(pt){
+    var px=pt.lx!==undefined?pt.lx:pt.x,py=pt.ly!==undefined?pt.ly:pt.y;
+    if(!insideFood(px,py,40))return;
+    var u=toUnit(px,py);
+    dentShade(u.x,u.y,kindP().dentR,clamp(pt.pressureVal,0,1.15));
+  });
+  ctx.restore();
+  /* crack lines running between shell pieces */
+  ctx.lineCap="round";
+  for(i=0;i<crackLines.length;i++){
+    var L=crackLines[i];
+    sampleDispInto(L.x1,L.y1,dispTmp);
+    sampleDispInto(L.x2,L.y2,dispTmp2);
+    var p1x=food.x+(L.x1+dispTmp.x)*food.rx,p1y=food.y+(L.y1+dispTmp.y)*food.ry;
+    var p2x=food.x+(L.x2+dispTmp2.x)*food.rx,p2y=food.y+(L.y2+dispTmp2.y)*food.ry;
+    sampleBagDisp(p1x,p1y,warpTmp);p1x+=warpTmp.x*0.55;p1y+=warpTmp.y*0.55;
+    sampleBagDisp(p2x,p2y,warpTmp);p2x+=warpTmp.x*0.55;p2y+=warpTmp.y*0.55;
+    var mx=(p1x+p2x)/2+Math.sin(L.x1*40+L.y2*31)*6;
+    var my=(p1y+p2y)/2+Math.cos(L.y1*37+L.x2*29)*6;
+    ctx.strokeStyle="rgba(255,252,244,"+(0.34*L.a)+")";ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(p1x,p1y+1);ctx.quadraticCurveTo(mx,my+1,p2x,p2y+1);ctx.stroke();
+    ctx.strokeStyle="rgba(58,32,14,"+(0.5*L.a)+")";ctx.lineWidth=1.0;
+    ctx.beginPath();ctx.moveTo(p1x,p1y);ctx.quadraticCurveTo(mx,my,p2x,p2y);ctx.stroke();
+  }
+  for(i=0;i<goo.length;i++){
+    sampleBagDisp(goo[i].x,goo[i].y,warpTmp);
+    goo[i].wx=goo[i].x+warpTmp.x*0.68;goo[i].wy=goo[i].y+warpTmp.y*0.68;
+  }
+  /* viscous strands stretch between nearby filling smears */
+  ctx.lineCap="round";
+  for(i=0;i<goo.length;i++){
+    var ga2=goo[i];
+    for(var gj=i+1;gj<Math.min(goo.length,i+11);gj++){
+      var gb2=goo[gj];
+      var gdx=gb2.wx-ga2.wx,gdy=gb2.wy-ga2.wy,gdist=Math.hypot(gdx,gdy);
+      var gmax=(ga2.r+gb2.r)*2.6;
+      if(gdist<6||gdist>gmax)continue;
+      var gt=1-gdist/gmax;
+      ctx.strokeStyle=rgba(item.fill[1],0.16+gt*0.4);
+      ctx.lineWidth=Math.max(0.8,Math.min(ga2.r,gb2.r)*0.62*gt);
+      ctx.beginPath();
+      ctx.moveTo(ga2.wx,ga2.wy);
+      ctx.quadraticCurveTo((ga2.wx+gb2.wx)/2,(ga2.wy+gb2.wy)/2+gt*7,gb2.wx,gb2.wy);
+      ctx.stroke();
+      ctx.strokeStyle="rgba(255,255,255,"+(gt*0.28)+")";
+      ctx.lineWidth=Math.max(0.5,Math.min(ga2.r,gb2.r)*0.2*gt);
+      ctx.beginPath();
+      ctx.moveTo(ga2.wx-1.5,ga2.wy-2);
+      ctx.quadraticCurveTo((ga2.wx+gb2.wx)/2-1.5,(ga2.wy+gb2.wy)/2+gt*7-2,gb2.wx-1.5,gb2.wy-2);
+      ctx.stroke();
+    }
+  }
+  /* filling smears, stretched along their motion */
+  for(i=0;i<goo.length;i++){
+    var gp=goo[i],gr=gp.r*64/60;
+    ctx.save();ctx.translate(gp.wx,gp.wy);
+    ctx.rotate(gp.ang||0);ctx.scale(gp.stretch||1,0.84/Math.sqrt(gp.stretch||1));
+    ctx.drawImage(gooSprite,-gr,-gr,gr*2,gr*2);
+    ctx.restore();
+  }
+  /* shell pieces that have cracked: hinged flaps, lifting, falling, settled */
+  for(i=0;i<shards.length;i++){
+    var s=shards[i];
+    if(s.state==="intact")continue;
+    var spx=food.x+s.x*food.rx,spy=food.y+s.y*food.ry;
+    sampleBagDisp(spx,spy,warpTmp);spx+=warpTmp.x*0.6;spy+=warpTmp.y*0.6;
+    var size=food.rx*0.115;
+    var liftH=s.state==="fall"?clamp((1.05-s.y)*0.5,0.15,0.8):s.tilt*0.5;
+    ctx.fillStyle="rgba(70,40,16,"+(0.13+liftH*0.16)+")";
+    ctx.beginPath();
+    ctx.ellipse(spx+5+liftH*10,spy+7+liftH*14,size*1.1,size*0.46,0,0,6.283);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(spx,spy);ctx.rotate(s.rot);
+    ctx.scale(1,1-s.tilt*0.52);
+    if(s.spr)ctx.drawImage(s.spr,s.sprX*food.rx,s.sprY*food.ry,s.sprW*food.rx,s.sprH*food.ry);
+    ctx.beginPath();
+    for(var vtx=0;vtx<s.poly.length;vtx++){
+      var px=(s.poly[vtx].x-s.hx)*food.rx,py=(s.poly[vtx].y-s.hy)*food.ry;
+      if(vtx===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+    }
+    ctx.closePath();
+    ctx.fillStyle="rgba(52,26,6,"+(0.22*s.tilt+0.04)+")";ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  /* flying / settled crumbs */
+  for(i=0;i<crumbs.length;i++){
+    var cr=crumbs[i];
+    sampleBagDisp(cr.x,cr.y,warpTmp);
+    ctx.save();ctx.translate(cr.x+warpTmp.x*0.68,cr.y+warpTmp.y*0.68);ctx.rotate(cr.rot);
+    ctx.fillStyle=cr.col;
+    ctx.beginPath();
+    ctx.moveTo(-cr.r,cr.r*0.6);ctx.lineTo(0,-cr.r);ctx.lineTo(cr.r,cr.r*0.4);ctx.lineTo(cr.r*0.3,cr.r);
+    ctx.closePath();ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,0.4)";
+    ctx.fillRect(-cr.r*0.5,-cr.r*0.6,cr.r*0.7,cr.r*0.35);
+    ctx.restore();
+  }
+}
+function drawPile(){drawLayerWarped(pileLayer,7,5,0.72)}
+function drawBagBack(){drawLayerWarped(bagBackLayer,5,4,0.5)}
+/* Baked gloss (sheens, wrinkles, seal ribs, bubbles, double edge)
+   is blitted in tiles displaced by the bag mesh, clipped to the
+   deformed outline, so the film texture itself stretches. */
+function drawBagFront(){
+  ctx.save();
+  bagPath(ctx,bag.x,bag.y,bag.w,bag.h,0,1);ctx.clip();
+  drawLayerWarped(bagFrontLayer,9,6,1);
+  if(pressGlow>0.02){
+    ctx.fillStyle="rgba(255,255,255,"+(0.05*pressGlow)+")";
+    ctx.fillRect(bag.x-bag.w*0.62,bag.y-bag.h*0.62,bag.w*1.24,bag.h*1.24);
+  }
+  /* Fingertip dent in the film: concave pit with a bright conforming
+     rim, wrinkles radiating and stretching from it, reflections
+     gathering. Released dents keep drawing while they spring back. */
+  for(var di=0;di<bagDents.length;di++){
+    var d=bagDents[di];
+    var fx=d.x,fy=d.y,depth=d.depth;
+    if(Math.abs(depth)<0.02)continue;
+    var ad=Math.min(Math.abs(depth),1.15),sign=depth<0?-1:1;
+    var R=bag.w*0.30*(0.72+ad*0.38);
+    var spd=Math.hypot(d.velx||0,d.vely||0);
+    var velAng=spd>60?Math.atan2(d.vely,d.velx):-0.6;
+    ctx.lineCap="round";
+    /* concave shading: dark pit, bright rim where the film turns */
+    ctx.save();
+    ctx.translate(fx,fy);ctx.scale(1,0.84);
+    var pit=ctx.createRadialGradient(-R*0.16,-R*0.18,2,0,0,R);
+    if(sign>0){
+      pit.addColorStop(0,"rgba(84,56,32,"+(0.19*ad)+")");
+      pit.addColorStop(0.52,"rgba(84,56,32,"+(0.06*ad)+")");
+      pit.addColorStop(0.82,"rgba(255,255,255,"+(0.20*ad)+")");
+      pit.addColorStop(1,"rgba(255,255,255,0)");
+    }else{ /* overshoot bulge on recovery: light and shade swap */
+      pit.addColorStop(0,"rgba(255,255,255,"+(0.20*ad)+")");
+      pit.addColorStop(0.6,"rgba(255,255,255,"+(0.05*ad)+")");
+      pit.addColorStop(0.86,"rgba(84,56,32,"+(0.10*ad)+")");
+      pit.addColorStop(1,"rgba(84,56,32,0)");
+    }
+    ctx.fillStyle=pit;ctx.beginPath();ctx.arc(0,0,R,0,6.283);ctx.fill();
+    ctx.restore();
+    /* film conforms to the fingertip: bright rim where it bends over
+       the finger edge, soft shadow on the opposite inner wall */
+    ctx.save();ctx.translate(fx,fy);ctx.scale(1,0.84);
+    ctx.strokeStyle="rgba(255,255,255,"+(0.55*ad)+")";ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(0,0,R*0.52,0.25,2.55);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,"+(0.30*ad)+")";ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.arc(0,0,R*0.66,0.5,2.3);ctx.stroke();
+    ctx.strokeStyle="rgba(84,60,38,"+(0.20*ad)+")";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,0,R*0.52,3.4,5.7);ctx.stroke();
+    ctx.restore();
+    /* shadow crescent on the lit side's inner wall, highlight opposite */
+    ctx.save();ctx.translate(fx-R*0.20,fy-R*0.20);ctx.scale(1,0.8);
+    var cres=ctx.createRadialGradient(0,0,2,0,0,R*0.62);
+    cres.addColorStop(0,"rgba(70,46,26,"+(0.14*ad*sign>0?0.14*ad:0.04*ad)+")");
+    cres.addColorStop(1,"rgba(70,46,26,0)");
+    ctx.fillStyle=cres;ctx.beginPath();ctx.arc(0,0,R*0.62,0,6.283);ctx.fill();
+    ctx.restore();
+    ctx.save();ctx.translate(fx+R*0.24,fy+R*0.26);ctx.scale(1,0.8);
+    var cres2=ctx.createRadialGradient(0,0,2,0,0,R*0.58);
+    cres2.addColorStop(0,"rgba(255,255,255,"+(0.26*ad)+")");
+    cres2.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=cres2;ctx.beginPath();ctx.arc(0,0,R*0.58,0,6.283);ctx.fill();
+    ctx.restore();
+    /* long tension creases from corners / seal midpoints into the dent */
+    var anchors=[
+      [bag.x-bag.w*0.47,bag.y-bag.h*0.44],[bag.x+bag.w*0.47,bag.y-bag.h*0.44],
+      [bag.x-bag.w*0.47,bag.y+bag.h*0.44],[bag.x+bag.w*0.47,bag.y+bag.h*0.44],
+      [bag.x,bag.y-bag.h*0.46],[bag.x,bag.y+bag.h*0.46]
+    ];
+    for(var aw=0;aw<anchors.length;aw++){
+      sampleBagDisp(anchors[aw][0],anchors[aw][1],warpTmp);
+      anchors[aw][0]+=warpTmp.x;anchors[aw][1]+=warpTmp.y;
+    }
+    for(var ai=0;ai<anchors.length;ai++){
+      var axp=anchors[ai][0],ayp=anchors[ai][1];
+      var ddx=fx-axp,ddy=fy-ayp,dist=Math.hypot(ddx,ddy)||1;
+      var aAlpha=ad*0.26*clamp(1.15-dist/(bag.w*0.95),0.1,1);
+      var ex=fx-ddx/dist*R*0.42,ey=fy-ddy/dist*R*0.36;
+      var mx=(axp+ex)/2-ddy/dist*9-clamp((d.velx||0)*0.008,-8,8);
+      var my=(ayp+ey)/2+ddx/dist*7-clamp((d.vely||0)*0.008,-8,8);
+      ctx.strokeStyle="rgba(255,255,255,"+aAlpha+")";ctx.lineWidth=1.7;
+      ctx.beginPath();ctx.moveTo(axp,ayp);ctx.quadraticCurveTo(mx,my,ex,ey);ctx.stroke();
+      ctx.strokeStyle="rgba(125,140,148,"+(aAlpha*0.55)+")";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(axp+1.6,ayp+1.6);
+      ctx.quadraticCurveTo(mx+1.6,my+1.6,ex+1.6,ey+1.6);ctx.stroke();
+    }
+    /* radial wrinkles stretching out of the dent, bending with the drag;
+       folds on the side the finger moves toward pull tighter */
+    for(var i2=0;i2<15;i2++){
+      var a=i2/15*6.283+((i2*37)%10)*0.03;
+      var tight=0.55+0.45*Math.cos(a-velAng)*clamp(spd/520,0,1)+0.25;
+      var len2=R*(0.85+((i2*53)%46)/46*0.75)*(0.7+ad*0.55);
+      var bend=clamp(spd/520,0,1)*14*Math.sin(a-velAng);
+      var sx2=fx+Math.cos(a)*R*0.16,sy2=fy+Math.sin(a)*R*0.14;
+      var cx2=fx+Math.cos(a)*len2*0.52-Math.sin(a)*bend;
+      var cy2=fy+Math.sin(a)*len2*0.44+Math.cos(a)*bend*0.8;
+      var ex2=fx+Math.cos(a)*len2,ey2=fy+Math.sin(a)*len2*0.84;
+      ctx.strokeStyle="rgba(255,255,255,"+(0.48*ad*tight)+")";ctx.lineWidth=1.6;
+      ctx.beginPath();ctx.moveTo(sx2,sy2);ctx.quadraticCurveTo(cx2,cy2,ex2,ey2);ctx.stroke();
+      ctx.strokeStyle="rgba(120,134,142,"+(0.20*ad*tight)+")";ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(sx2+1.5,sy2+1.5);
+      ctx.quadraticCurveTo(cx2+1.5,cy2+1.5,ex2+1.5,ey2+1.5);ctx.stroke();
+    }
+    /* concentric tension arcs around the dent rim */
+    for(var ri=0;ri<3;ri++){
+      var rr2=R*(0.46+ri*0.27);
+      for(var seg=0;seg<4;seg++){
+        var a0=seg*1.57+ri*0.7+((seg*29+ri*13)%10)*0.05;
+        ctx.strokeStyle="rgba(255,255,255,"+(0.20*ad*(1-ri*0.22))+")";
+        ctx.lineWidth=1.3;
+        ctx.beginPath();
+        ctx.ellipse(fx,fy,rr2,rr2*0.84,0,a0,a0+0.85);
+        ctx.stroke();
+      }
+    }
+    /* reflections gather: bright streaks pulled into the rim */
+    for(var gi=0;gi<8;gi++){
+      var ga=gi/8*6.283+0.35;
+      var gr=R*(0.5+((gi*41)%10)/22);
+      var gx=fx+Math.cos(ga)*gr,gy=fy+Math.sin(ga)*gr*0.84;
+      var gl=R*0.22;
+      ctx.strokeStyle="rgba(255,255,255,"+(0.34*ad)+")";ctx.lineWidth=2.1;
+      ctx.beginPath();
+      ctx.moveTo(gx-Math.cos(ga)*gl*0.5,gy-Math.sin(ga)*gl*0.42);
+      ctx.lineTo(gx+Math.cos(ga)*gl*0.5,gy+Math.sin(ga)*gl*0.42);
+      ctx.stroke();
+    }
+    /* sheen band drawn toward the dent, highlight stretched by drag */
+    var bandX=bag.x+(fx-bag.x)*0.5;
+    var bg=ctx.createLinearGradient(bandX-44,0,bandX+44,0);
+    bg.addColorStop(0,"rgba(255,255,255,0)");
+    bg.addColorStop(0.5,"rgba(255,255,255,"+(0.15*ad)+")");
+    bg.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.save();ctx.translate(bandX,bag.y);ctx.rotate(0.42);ctx.translate(-bandX,-bag.y);
+    ctx.fillStyle=bg;ctx.fillRect(bandX-44,bag.y-bag.h,bag.w*0.24,bag.h*2);
+    ctx.restore();
+    var hr=R*0.62+clamp(spd/900,0,1)*40;
+    ctx.save();ctx.translate(fx,fy);ctx.rotate(velAng);ctx.scale(1,0.34);
+    var hg=ctx.createRadialGradient(0,0,2,0,0,hr);
+    hg.addColorStop(0,"rgba(255,255,255,"+(0.32*ad)+")");
+    hg.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=hg;ctx.beginPath();ctx.arc(0,0,hr,0,6.283);ctx.fill();
+    ctx.restore();
+    var fg=ctx.createRadialGradient(fx-6,fy-8,2,fx,fy,46);
+    fg.addColorStop(0,"rgba(255,255,255,"+(0.40*ad)+")");
+    fg.addColorStop(1,"rgba(255,255,255,0)");
+    ctx.fillStyle=fg;ctx.beginPath();ctx.arc(fx,fy,46,0,6.283);ctx.fill();
+  }
+  ctx.restore();
+  /* heat seals ride the mesh: dashed line, second line and rib ticks
+     are sampled point by point through the bag deformation */
+  ctx.save();
+  ctx.lineCap="round";
+  [-1,1].forEach(function(dir){
+    var baseY=bag.y+dir*bag.h*0.435,pts=[],N=26,ti;
+    for(ti=0;ti<=N;ti++){
+      var t=ti/N,px=bag.x+(t-0.5)*bag.w*0.91;
+      var py=baseY-dir*bag.h*0.012*(1-Math.pow(t*2-1,2))+dir*3;
+      sampleBagDisp(px,py,warpTmp);
+      pts.push([px+warpTmp.x,py+warpTmp.y]);
+    }
+    function sealLine(off,dash,style,width){
+      ctx.setLineDash(dash);ctx.strokeStyle=style;ctx.lineWidth=width;
+      ctx.beginPath();
+      for(var k=0;k<pts.length;k++){
+        if(k===0)ctx.moveTo(pts[k][0],pts[k][1]+off);
+        else ctx.lineTo(pts[k][0],pts[k][1]+off);
+      }
+      ctx.stroke();ctx.setLineDash([]);
+    }
+    sealLine(0,[4.5,3.5],"rgba(110,125,135,0.55)",1.3);
+    sealLine(dir*7,[],"rgba(255,255,255,0.38)",1.1);
+    sealLine(-dir*7,[],"rgba(130,145,152,0.28)",1);
+    ctx.strokeStyle="rgba(255,255,255,0.30)";ctx.lineWidth=1.2;
+    ctx.beginPath();
+    for(ti=1;ti<N;ti+=2){
+      ctx.moveTo(pts[ti][0],pts[ti][1]-dir*6);
+      ctx.lineTo(pts[ti][0]+1.4,pts[ti][1]+dir*6);
+    }
+    ctx.stroke();
+  });
+  /* corner crinkles anchored to the moving corners */
+  var corners=[
+    [bag.x-bag.w*0.485,bag.y-bag.h*0.465],[bag.x+bag.w*0.485,bag.y-bag.h*0.465],
+    [bag.x-bag.w*0.485,bag.y+bag.h*0.465],[bag.x+bag.w*0.485,bag.y+bag.h*0.465]
+  ];
+  for(var ci=0;ci<corners.length;ci++){
+    var c0x=corners[ci][0],c0y=corners[ci][1];
+    sampleBagDisp(c0x,c0y,warpTmp);
+    var wcx=c0x+warpTmp.x,wcy=c0y+warpTmp.y;
+    for(var wl=0;wl<3;wl++){
+      var cang=Math.atan2(bag.y-c0y,bag.x-c0x)+(wl-1)*0.32;
+      var clen=bag.w*(0.08+wl*0.03);
+      var e0x=c0x+Math.cos(cang)*clen,e0y=c0y+Math.sin(cang)*clen;
+      sampleBagDisp(e0x,e0y,warpTmp);
+      var wex=e0x+warpTmp.x,wey=e0y+warpTmp.y;
+      ctx.strokeStyle="rgba(255,255,255,"+(0.20+pressGlow*0.14-wl*0.04)+")";
+      ctx.lineWidth=1.4;
+      ctx.beginPath();ctx.moveTo(wcx,wcy);
+      ctx.quadraticCurveTo((wcx+wex)/2,(wcy+wey)/2,wex,wey);
+      ctx.stroke();
+    }
+  }
+  /* double-layer edge, warped: outer wall, inner wall, faint third */
+  bagPath(ctx,bag.x,bag.y,bag.w,bag.h,0,1);
+  ctx.strokeStyle="rgba(255,255,255,0.85)";ctx.lineWidth=2;ctx.stroke();
+  bagPath(ctx,bag.x,bag.y,bag.w-7,bag.h-7,0,0.98);
+  ctx.strokeStyle="rgba(140,152,158,0.34)";ctx.lineWidth=1.1;ctx.stroke();
+  bagPath(ctx,bag.x,bag.y,bag.w-14,bag.h-14,0,0.96);
+  ctx.strokeStyle="rgba(255,255,255,0.30)";ctx.lineWidth=1;ctx.stroke();
+  ctx.restore();
+}
+function drawRipples(){
+  for(var i=0;i<ripples.length;i++){
+    var r=ripples[i];
+    ctx.strokeStyle="rgba(255,250,238,"+Math.max(0,r.a)+")";ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,6.283);ctx.stroke();
+  }
+}
+var lastT=performance.now(),rafRunning=false,lastInputAt=performance.now();
+function isActive(){
+  if(typeof galleryEl!=="undefined"&&galleryEl&&galleryEl.classList.contains("open"))return false;
+  if(pointers.size||pending.length||ripples.length||crackLines.length)return true;
+  if(pressGlow>0.015||meshEnergy>0.015||bagEnergy>0.35)return true;
+  for(var bdi=0;bdi<bagDents.length;bdi++)
+    if(bagDents[bdi].active||Math.abs(bagDents[bdi].depth)>0.015)return true;
+  if(Math.abs(jelly.vx)+Math.abs(jelly.vy)+Math.abs(jelly.vrot)>0.004)return true;
+  if(Math.abs(jelly.sx-1)+Math.abs(jelly.sy-1)+Math.abs(jelly.rot)>0.004)return true;
+  var i,s;
+  for(i=0;i<shards.length;i++){
+    s=shards[i];
+    if(s.state==="lift"||s.state==="fall")return true;
+    if(s.state==="flap"&&Math.abs(s.tiltV)>0.15)return true;
+    if(s.state==="settled"&&Math.abs(s.tilt-0.78)>0.03)return true;
+  }
+  for(i=0;i<goo.length;i++){
+    var p=goo[i];
+    if(p.vx*p.vx+p.vy*p.vy>36||p.maxR-p.r>3)return true;
+  }
+  for(i=0;i<crumbs.length;i++)if(!crumbs[i].settled)return true;
+  return false;
+}
+function wake(){
+  lastInputAt=performance.now();
+  if(!rafRunning){
+    rafRunning=true;lastT=performance.now();
+    requestAnimationFrame(frame);
+  }
+}
+function frame(now){
+  var dt=Math.min(0.033,(now-lastT)/1000);lastT=now;time+=dt;
+  step(dt);
+  drawWood();
+  /* living bag: outline, seal, corners and food all ride the mesh */
+  drawBagBack();
+  ctx.save();
+  bagPath(ctx,bag.x,bag.y,bag.w-2,bag.h-2,0,1);ctx.clip();
+  drawFood();
+  drawPile();
+  ctx.restore();
+  drawBagFront();
+  drawRipples();
+  if(isActive()&&(pointers.size||now-lastInputAt<8000))requestAnimationFrame(frame);
+  else rafRunning=false;
+}
+
+/* ================= gallery ================= */
+var galleryEl=document.getElementById("gallery"),gridEl=document.getElementById("grid"),tabsEl=document.getElementById("tabs");
+var galleryCat=0;
+function drawMini(cv,it){
+  var c=cv.getContext("2d"),S=cv.width;
+  c.clearRect(0,0,S,S);
+  var bw=S*0.92,bh=S*0.84,bx=S/2,by=S*0.5;
+  /* mini bag shadow + body */
+  c.save();
+  c.translate(bx+bw*0.03,by+bh*0.04);
+  c.shadowColor="rgba(110,64,30,0.4)";c.shadowBlur=S*0.045;
+  bagPath(c,0,0,bw,bh,0);
+  c.fillStyle="rgba(255,251,244,0.75)";c.fill();
+  c.restore();
+  var saved=item;item=it;
+  var rx=bw*0.405*it.sx,ry=bh*0.385*it.sy;
+  for(var i=0;i<it.parts.length;i++){
+    drawPart(c,it.parts[i],bx,by+bh*0.015,rx,ry,1,7,null);
+  }
+  drawLabel(c,bx,by+bh*0.015+ry*0.16,rx,0.96,labelIsDark());
+  item=saved;
+  /* sheen + seal + edge */
+  c.save();
+  bagPath(c,bx,by,bw,bh,0);c.clip();
+  var sg=c.createRadialGradient(bx-bw*0.3,by-bh*0.32,2,bx,by,bw*0.62);
+  sg.addColorStop(0,"rgba(255,255,255,0.4)");sg.addColorStop(0.55,"rgba(255,255,255,0.05)");sg.addColorStop(1,"rgba(255,255,255,0.22)");
+  c.fillStyle=sg;c.fillRect(bx-bw/2,by-bh/2,bw,bh);
+  c.restore();
+  c.save();
+  c.setLineDash([3.5,3]);c.strokeStyle="rgba(110,125,135,0.5)";c.lineWidth=1;
+  [by-bh*0.435,by+bh*0.435].forEach(function(y){
+    c.beginPath();c.moveTo(bx-bw*0.44,y);c.quadraticCurveTo(bx,y+(y<by?-3:3),bx+bw*0.44,y);c.stroke();
+  });
+  c.setLineDash([]);
+  bagPath(c,bx,by,bw,bh,0);
+  c.strokeStyle="rgba(255,255,255,0.85)";c.lineWidth=1.6;c.stroke();
+  c.restore();
+}
+function buildGallery(){
+  tabsEl.innerHTML="";
+  CATS.forEach(function(cat,ci){
+    var b=document.createElement("button");
+    b.className="tab"+(ci===galleryCat?" on":"");
+    b.textContent=cat;
+    b.addEventListener("click",function(){
+      galleryCat=ci;AudioSys.init();AudioSys.crinkle(0.4);buildGallery();
+    });
+    tabsEl.appendChild(b);
+  });
+  gridEl.innerHTML="";
+  ITEMS.forEach(function(it,i){
+    if(it.cat!==galleryCat)return;
+    var b=document.createElement("button");
+    b.className="cell"+(i===idx?" current":"");
+    b.setAttribute("aria-label","捏"+it.n);
+    var cv=document.createElement("canvas");cv.width=320;cv.height=300;
+    drawMini(cv,it);
+    var nm=document.createElement("span");nm.className="nm";
+    nm.innerHTML="<span></span><span class='check'><svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M4.5 12.5 10 18 19.5 6.5'/></svg></span>";
+    nm.firstChild.textContent=it.n;
+    b.appendChild(cv);b.appendChild(nm);
+    b.addEventListener("click",function(){
+      idx=i;buildItem();closeGallery();AudioSys.init();AudioSys.crinkle(0.7);AudioSys.pop(0.5);vibrate(10);
+      jelly.vy-=0.04;
+    });
+    gridEl.appendChild(b);
+  });
+}
+function openGallery(){
+  galleryCat=item.cat;buildGallery();
+  galleryEl.classList.add("open");galleryEl.setAttribute("aria-hidden","false");
+  galleryEl.scrollTop=0;
+}
+function closeGallery(){
+  galleryEl.classList.remove("open");galleryEl.setAttribute("aria-hidden","true");
+  wake();
+}
+document.getElementById("galleryBtn").addEventListener("click",function(){AudioSys.init();AudioSys.crinkle(0.5);openGallery()});
+document.getElementById("backBtn").addEventListener("click",function(){AudioSys.crinkle(0.4);closeGallery()});
+
+/* ================= controls ================= */
+document.getElementById("nextBtn").addEventListener("click",function(){
+  AudioSys.init();idx=(idx+1)%ITEMS.length;buildItem();
+  AudioSys.crinkle(0.8);AudioSys.pop(0.6);vibrate(12);
+  jelly.vy-=0.05;
+});
+document.getElementById("resetBtn").addEventListener("click",function(){
+  AudioSys.init();buildItem();AudioSys.crinkle(0.7);AudioSys.squish(0.5,item.kind);vibrate(10);
+  jelly.vy-=0.04;
+});
+var vibeBtn=document.getElementById("vibeBtn");
+vibeBtn.addEventListener("click",function(){
+  vibeOn=!vibeOn;vibeBtn.classList.toggle("off",!vibeOn);
+  if(vibeOn)vibrate(30);
+});
+window.addEventListener("keydown",function(e){
+  if(e.code==="Space"){
+    e.preventDefault();AudioSys.init();
+    if(!e.repeat&&!pointers.has("kbd")){
+      pointers.set("kbd",{x:food.x,y:food.y,px:food.x,py:food.y,depth:0,velx:0,vely:0,speed:0,speedNorm:0,pressureVal:0.3,pressure:0,downAt:time,dent:null,kbd:true});
+      impactAt(food.x,food.y,0.9);
+      AudioSys.crinkle(0.8);AudioSys.squish(0.6,item.kind);vibrate(12);wake();
+      jelly.vy-=0.028;jelly.vx+=0.02;
+    }
+    return;
+  }
+  if(e.key==="ArrowRight")document.getElementById("nextBtn").click();
+  else if(e.key==="ArrowLeft"){idx=(idx+ITEMS.length-1)%ITEMS.length;buildItem()}
+  else if(e.key==="r"||e.key==="R")document.getElementById("resetBtn").click();
+  else if(e.key==="g"||e.key==="G"){galleryEl.classList.contains("open")?closeGallery():openGallery()}
+  else if(e.key==="Escape")closeGallery();
+});
+window.addEventListener("keyup",function(e){
+  if(e.code==="Space"&&pointers.has("kbd")){
+    var pt=pointers.get("kbd");pointers.delete("kbd");
+    if(pt.dent)pt.dent.depth*=0.95;
+    meshImpulse(pt.x,pt.y,kindP().dentR*food.rx*1.6,0.5*(pt.depth||0.4));
+    jelly.vy+=0.022*(pt.depth||0.4)+0.006;
+    wake();
+    if(pt.depth>0.2)AudioSys.pop(pt.depth);
+  }
+});
+var resizeT=null;
+window.addEventListener("resize",function(){
+  clearTimeout(resizeT);
+  resizeT=setTimeout(function(){
+    var oldW=bag.w,oldX=bag.x,oldY=bag.y;
+    layout();
+    var k=bag.w/oldW;
+    goo.concat(crumbs).forEach(function(p){
+      p.x=bag.x+(p.x-oldX)*k;p.y=bag.y+(p.y-oldY)*k;
+    });
+    buildPile();
+    buildTextures();
+    wake();
+  },160);
+});
+
+buildItem();
+</script>
+</body>
+</html>
