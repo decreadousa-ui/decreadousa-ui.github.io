@@ -17,8 +17,7 @@ const ENDPOINT="https://invite-backend.decreadousa.workers.dev"; // 部署后换
 go.onclick=async()=>{if(!code.value.trim())return alert("填邀请码");if(method==="支付宝口令"&&!kou.value.trim())return alert("填支付宝口令");
 go.disabled=true;go.textContent="提交中…";
 
-try{const r=await fetch(ENDPOINT+"/order",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:code.value.trim(),pkg,method,kou:kou.value.trim()})});
-const d=await r.json();if(!d.ok)throw 0;
+try{let d;for(let i=0;i<5;i++){try{const r=await fetch(ENDPOINT+"/order",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:code.value.trim(),pkg,method,kou:kou.value.trim()})});d=await r.json();if(d.ok)break}catch(e){if(i==4)throw e;await new Promise(r=>setTimeout(r,1500))}}if(!d||!d.ok)throw 0;
 outMsg.textContent="✅ 已提交，订单号 #"+d.id+(d.ahead!=null?"，前面还有 "+d.ahead+" 个":"")+"。处理完查进度或联系售后。";
 }
 catch(e){outMsg.textContent="提交失败："+(e&&e.message||e)+"，请重试。";}
