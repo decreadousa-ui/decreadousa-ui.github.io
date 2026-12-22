@@ -21,10 +21,8 @@ go.disabled=true;go.textContent="提交中…";
 try{const r=await fetch(ENDPOINT+"/order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code.value.trim(),pkg,method,kou:kou.value.trim()})});
 const d=await r.json();if(!d.ok)throw 0;
 outMsg.textContent="✅ 已提交，订单号 #"+d.id+(d.ahead!=null?"，前面还有 "+d.ahead+" 个":"")+"。处理完查进度或联系售后。";
-copy.hidden=true;tg.hidden=true;}
-catch(e){outMsg.textContent="自动提交失败，复制订单发给负责人：";}
+}
+catch(e){outMsg.textContent="提交失败，请重试或联系售后。";}
 out.hidden=false;out.scrollIntoView({behavior:"smooth"});go.disabled=false;go.textContent="请求助力"};
-copy.onclick=async()=>{await navigator.clipboard.writeText(txt.value);copy.textContent="已复制"};
-tg.onclick=async()=>{try{await navigator.clipboard.writeText(txt.value)}catch(e){}location.href="https://t.me/ainnn9"};
 qq.onclick=async e=>{e.preventDefault();await navigator.clipboard.writeText("1404226534");alert("售后QQ已复制")};
 </script></main></body></html>
