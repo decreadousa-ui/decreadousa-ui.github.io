@@ -13,7 +13,7 @@
 let pkg="8元 · 100亿词",method="支付宝口令";
 document.querySelectorAll(".pkgs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".pkgs button").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");pkg=b.dataset.p});
 ali.onclick=()=>{method="支付宝口令";ali.classList.add("sel");aliBox.hidden=false};
-const ENDPOINT="https://invite-backend.decreadousa.workers.dev"; // 部署后换成 https://xxx.workers.dev
+const ENDPOINT="https://invite-backend.pages.dev"; // 部署后换成 https://xxx.workers.dev
 go.onclick=async()=>{if(!code.value.trim())return alert("填邀请码");if(method==="支付宝口令"&&!kou.value.trim())return alert("填支付宝口令");
 go.disabled=true;go.textContent="提交中…";
 
