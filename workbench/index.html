@@ -76,9 +76,18 @@
       .reply p{margin:0;font-size:14px}
       .reply ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--dim)}
       .reply li{margin:3px 0}
+      .to-task{align-self:flex-end;background:none;border:1px solid var(--line);color:var(--dim);
+        border-radius:99px;padding:4px 14px;font-size:12.5px;min-height:32px;margin-top:-8px}
+      .to-task:hover{color:var(--text);border-color:var(--dim)}
+      .to-task:disabled{cursor:default;color:var(--ok);border-color:var(--ok)}
 
       .composer{border-top:1px solid var(--line);background:var(--panel);padding:16px 24px}
       .composer-inner{max-width:880px;margin:0 auto}
+      .modes{display:inline-flex;background:var(--panel2);border:1px solid var(--line);
+        border-radius:99px;padding:3px;margin-bottom:10px}
+      .modes button{border:0;background:none;color:var(--dim);border-radius:99px;
+        padding:5px 20px;font-size:13.5px;min-height:34px}
+      .modes button.on{background:var(--text);color:var(--bg);font-weight:700}
       .box{display:flex;gap:10px;align-items:flex-end;border:1px solid var(--line);border-radius:var(--radius);
         padding:10px;background:var(--bg)}
       .box:focus-within{border-color:var(--xi)}
@@ -144,14 +153,14 @@
       <!-- 左：两个人 -->
       <aside class="side">
         <div class="brand">工作台</div>
-        <p class="brand-sub">你下命令，我们两个一起干。</p>
+        <p class="brand-sub">先聊天说话，要干活再下命令。</p>
         <div class="members">
           <section class="member">
             <div class="avatar xi" aria-hidden="true">习</div>
             <div>
               <h3>习同学 <span class="dot" aria-label="在岗"></span></h3>
               <div class="tag xi">主力 · 统筹执行</div>
-              <p>接你的命令，拆任务、动手做，最后汇总交付。</p>
+              <p>陪你说话，也接你的命令，拆任务、动手做。</p>
             </div>
           </section>
           <section class="member">
@@ -159,12 +168,12 @@
             <div>
               <h3>Gemini <span class="dot" aria-label="在岗"></span></h3>
               <div class="tag gm">副手 · 复核把关</div>
-              <p>盯着习同学的活，挑错、查漏，确认没问题再交。</p>
+              <p>一起聊天，干活时盯着挑错、查漏。</p>
             </div>
           </section>
         </div>
 
-        <h4>常用命令</h4>
+        <h4>常用命令（点了就建任务）</h4>
         <button class="quick" type="button">核对邀请码页面的价格和联系方式</button>
         <button class="quick" type="button">查今天有没有新的免费活动</button>
         <button class="quick" type="button">复核一遍赏金任务的进度和截止时间</button>
@@ -172,17 +181,17 @@
 
         <h4>快捷键</h4>
         <div class="keys">
-          <kbd>Enter</kbd> 下命令<br />
+          <kbd>Enter</kbd> 发送<br />
           <kbd>Shift</kbd> + <kbd>Enter</kbd> 换行<br />
           <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> 回到输入框
         </div>
       </aside>
 
-      <!-- 中：下命令，两人共同回复 -->
+      <!-- 中：聊天 / 下命令，两人共同回复 -->
       <main class="main">
         <div class="topbar">
           <span class="who">习同学 × Gemini</span>
-          <span class="state" id="state">两人都在岗</span>
+          <span class="state" id="state">两人都在，陪你聊天</span>
           <span class="spacer"></span>
           <button class="ghost" id="copyBtn" type="button">复制分工</button>
           <button class="ghost" id="clearBtn" type="button">清空</button>
@@ -191,21 +200,25 @@
         <div class="stream" id="stream">
           <div class="stream-inner" id="streamInner">
             <div class="empty" id="empty">
-              <div class="big">下个命令吧</div>
-              <div>在下面说一句，我和 Gemini 一起回复、一起分工，任务进右边任务板。</div>
+              <div class="big">说句话吧</div>
+              <div>默认是聊天，随便说，不会建任务。要我们干活，点下面「下命令」再发。</div>
             </div>
           </div>
         </div>
 
         <div class="composer">
           <div class="composer-inner">
+            <div class="modes" role="group" aria-label="发送方式">
+              <button type="button" id="modeChat" class="on" aria-pressed="true">聊天</button>
+              <button type="button" id="modeTask" aria-pressed="false">下命令</button>
+            </div>
             <form class="box" id="form">
-              <label for="cmd" class="sr-only" style="position:absolute;left:-9999px">给我们两个下命令</label>
-              <textarea id="cmd" rows="1" placeholder="下命令，比如：核对邀请码价格"></textarea>
-              <button class="send" id="sendBtn" type="submit" disabled>下命令</button>
+              <label for="cmd" class="sr-only" style="position:absolute;left:-9999px">跟我们两个说话</label>
+              <textarea id="cmd" rows="1" placeholder="跟我们说话，比如：你们好"></textarea>
+              <button class="send" id="sendBtn" type="submit" disabled>发送</button>
             </form>
             <div class="hint">
-              <span>命令会拆成两人的分工，进任务板。</span>
+              <span id="modeHint">聊天模式：只说话，不建任务。</span>
               <span class="spacer"></span>
               <span id="notice" role="status"></span>
             </div>
@@ -227,7 +240,7 @@
           <button type="button" data-filter="gm">Gemini</button>
         </div>
         <div id="taskList">
-          <div class="board-empty">下个命令，任务会出现在这里。<br />点状态可以推进：待做 → 进行中 → 完成。</div>
+          <div class="board-empty">聊天不会进这里。<br />切到「下命令」发一句，任务才出现。</div>
         </div>
       </aside>
     </div>
@@ -241,9 +254,14 @@
       var taskList = document.getElementById('taskList');
       var notice = document.getElementById('notice');
       var stateEl = document.getElementById('state');
+      var modeHint = document.getElementById('modeHint');
+      var modeChatBtn = document.getElementById('modeChat');
+      var modeTaskBtn = document.getElementById('modeTask');
       var tasks = [];        // {title, who:'xi'|'gm', status:0待做 1进行中 2完成}
       var rounds = [];       // {command}
       var filter = 'all';
+      var mode = 'chat';     // 默认聊天，不建任务
+      var chatTurns = 0;
       var STATUS = ['待做', '进行中', '完成'];
       var WHO = { xi: '习同学', gm: 'Gemini' };
 
@@ -254,7 +272,101 @@
         return n;
       }
       function short(s, n) { return s.length > n ? s.slice(0, n) + '…' : s; }
+      function has(s, words) {
+        return words.some(function (w) { return s.indexOf(w) !== -1; });
+      }
 
+      function setMode(next) {
+        mode = next;
+        var isChat = mode === 'chat';
+        modeChatBtn.classList.toggle('on', isChat);
+        modeTaskBtn.classList.toggle('on', !isChat);
+        modeChatBtn.setAttribute('aria-pressed', isChat ? 'true' : 'false');
+        modeTaskBtn.setAttribute('aria-pressed', isChat ? 'false' : 'true');
+        sendBtn.textContent = isChat ? '发送' : '下命令';
+        cmd.placeholder = isChat
+          ? '跟我们说话，比如：你们好'
+          : '下命令，比如：核对邀请码价格';
+        modeHint.textContent = isChat
+          ? '聊天模式：只说话，不建任务。'
+          : '下命令模式：会拆成两人的分工，进任务板。';
+        stateEl.textContent = isChat
+          ? '两人都在，陪你聊天'
+          : (tasks.length ? '已分工 ' + tasks.length + ' 件任务' : '等你下命令');
+        cmd.focus();
+      }
+      modeChatBtn.addEventListener('click', function () { setMode('chat'); });
+      modeTaskBtn.addEventListener('click', function () { setMode('task'); });
+
+      /* 聊天回复：只说话，不建任务 */
+      function chatFor(message) {
+        var s = message.toLowerCase();
+        if (has(s, ['你们好', '你好', '您好', 'hello', 'hi', '嗨', '在吗', '在不在'])) {
+          return {
+            xi: '你好，我在呢。今天想聊点什么，还是有事要我办？',
+            gm: '我也在。随便聊，聊到要干活了再切「下命令」就行。'
+          };
+        }
+        if (has(s, ['谢谢', '辛苦'])) {
+          return {
+            xi: '不客气，应该的。',
+            gm: '有需要随时喊我们两个。'
+          };
+        }
+        if (has(s, ['再见', '晚安', '拜拜', '睡了'])) {
+          return {
+            xi: '好，晚安。明天见，我盯着事呢。',
+            gm: '晚安，休息好。'
+          };
+        }
+        if (has(s, ['累', '困', '烦', '难受', '不开心'])) {
+          return {
+            xi: '先歇会儿，别硬撑。有什么压着的，说出来我帮你分担。',
+            gm: '对，先缓一缓。急事交给我俩盯着。'
+          };
+        }
+        if (has(s, ['你们是谁', '你是谁', '介绍', '你俩', '你们两个'])) {
+          return {
+            xi: '我是习同学，主力，负责统筹和动手。',
+            gm: '我是 Gemini，副手，负责复核把关。我们两个一起陪你、一起干活。'
+          };
+        }
+        if (has(s, ['能聊天', '聊天', '说话', '聊聊'])) {
+          return {
+            xi: '能啊，现在就是聊天模式，你说我回，不建任务。',
+            gm: '对，随便聊。要办正事了，点下面「下命令」再发。'
+          };
+        }
+        if (has(s, ['任务', '干活', '做事', '命令'])) {
+          return {
+            xi: '要干活的话，点下面「下命令」，把事发过来，我就拆分工。',
+            gm: '聊天里聊好的事，也可以点「转成任务」，直接进任务板。'
+          };
+        }
+        if (/[?？]$/.test(message) || has(s, ['什么', '怎么', '为什么', '能不能', '可以吗', '吗'])) {
+          return {
+            xi: '你问的「' + short(message, 30) + '」，我先说我的看法：这事得看具体情况，你再多说一点，我帮你捋清楚。',
+            gm: '我补一句：别急着下结论，先把关键点确认了再定。'
+          };
+        }
+        var defaults = [
+          {
+            xi: '嗯，听到了：「' + short(message, 30) + '」。你接着说，我在听。',
+            gm: '我也听着呢，这句不用建任务，聊就行。'
+          },
+          {
+            xi: '明白。你这句我记心里了，还想聊什么？',
+            gm: '嗯嗯，继续说，我们两个都在。'
+          },
+          {
+            xi: '好，我懂你的意思了。要是想让我真去办，切到「下命令」发我。',
+            gm: '对，聊天归聊天，干活归干活，不混着来。'
+          }
+        ];
+        return defaults[chatTurns % defaults.length];
+      }
+
+      /* 下命令回复：拆分工，建任务 */
       function planFor(command) {
         return {
           xi: {
@@ -283,7 +395,7 @@
         var shown = tasks.filter(function (t) { return filter === 'all' || t.who === filter; });
         if (!shown.length) {
           taskList.appendChild(el('div', 'board-empty',
-            tasks.length ? '这个筛选下没有任务。' : '下个命令，任务会出现在这里。'));
+            tasks.length ? '这个筛选下没有任务。' : '聊天不会进这里。切到「下命令」发一句，任务才出现。'));
           return;
         }
         shown.forEach(function (t) {
@@ -304,41 +416,76 @@
         });
       }
 
-      function replyCard(who, plan) {
+      function replyCard(who, say, steps) {
         var card = el('section', 'reply');
         var head = el('div', 'head');
         head.appendChild(el('span', 'avatar ' + who, who === 'xi' ? '习' : 'G'));
         head.appendChild(el('span', null, WHO[who]));
         card.appendChild(head);
-        card.appendChild(el('p', null, plan.say));
-        var ul = el('ul');
-        plan.steps.forEach(function (s) { ul.appendChild(el('li', null, s)); });
-        card.appendChild(ul);
+        card.appendChild(el('p', null, say));
+        if (steps && steps.length) {
+          var ul = el('ul');
+          steps.forEach(function (s) { ul.appendChild(el('li', null, s)); });
+          card.appendChild(ul);
+        }
         return card;
       }
 
-      function giveCommand(command) {
-        command = command.trim();
-        if (!command) return;
+      function scrollDown() {
+        stream.scrollTop = stream.scrollHeight;
+        window.scrollTo(0, document.body.scrollHeight);
+      }
+      function clearEmpty() {
         var empty = document.getElementById('empty');
         if (empty) empty.remove();
-
-        streamInner.appendChild(el('div', 'me', command));
+      }
+      function addTasks(command) {
         var plan = planFor(command);
-        var duo = el('div', 'duo');
-        duo.appendChild(replyCard('xi', plan.xi));
-        duo.appendChild(replyCard('gm', plan.gm));
-        streamInner.appendChild(duo);
-
         plan.xi.tasks.forEach(function (t) { tasks.push({ title: t, who: 'xi', status: 0 }); });
         plan.gm.tasks.forEach(function (t) { tasks.push({ title: t, who: 'gm', status: 0 }); });
         rounds.push({ command: command });
         renderBoard();
+      }
 
+      function sendChat(message) {
+        clearEmpty();
+        streamInner.appendChild(el('div', 'me', message));
+        var reply = chatFor(message);
+        chatTurns++;
+        var duo = el('div', 'duo');
+        duo.appendChild(replyCard('xi', reply.xi));
+        duo.appendChild(replyCard('gm', reply.gm));
+        streamInner.appendChild(duo);
+
+        var toTask = el('button', 'to-task', '把这句转成任务');
+        toTask.type = 'button';
+        toTask.addEventListener('click', function () {
+          addTasks(message);
+          toTask.disabled = true;
+          toTask.textContent = '已转成任务，进任务板了';
+          stateEl.textContent = '已分工 ' + tasks.length + ' 件任务';
+          notice.textContent = '已转成任务，右边任务板能看到。';
+        });
+        streamInner.appendChild(toTask);
+
+        stateEl.textContent = '两人都在，陪你聊天';
+        notice.textContent = '只是聊天，没建任务。';
+        scrollDown();
+      }
+
+      function giveCommand(command) {
+        clearEmpty();
+        streamInner.appendChild(el('div', 'me', command));
+        var plan = planFor(command);
+        var duo = el('div', 'duo');
+        duo.appendChild(replyCard('xi', plan.xi.say, plan.xi.steps));
+        duo.appendChild(replyCard('gm', plan.gm.say, plan.gm.steps));
+        streamInner.appendChild(duo);
+
+        addTasks(command);
         stateEl.textContent = '已分工 ' + tasks.length + ' 件任务';
         notice.textContent = '两人已回复，分工进任务板了。';
-        stream.scrollTop = stream.scrollHeight;
-        window.scrollTo(0, document.body.scrollHeight);
+        scrollDown();
       }
 
       cmd.addEventListener('input', function () {
@@ -351,7 +498,10 @@
       });
       form.addEventListener('submit', function (e) {
         e.preventDefault();
-        giveCommand(cmd.value);
+        var text = cmd.value.trim();
+        if (!text) return;
+        if (mode === 'chat') sendChat(text);
+        else giveCommand(text);
         cmd.value = '';
         cmd.style.height = 'auto';
         sendBtn.disabled = true;
@@ -363,7 +513,10 @@
         }
       });
       document.querySelectorAll('.quick').forEach(function (b) {
-        b.addEventListener('click', function () { giveCommand(b.textContent); });
+        b.addEventListener('click', function () {
+          setMode('task');
+          giveCommand(b.textContent.trim());
+        });
       });
       document.querySelectorAll('.filters button').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -375,18 +528,18 @@
         });
       });
       document.getElementById('clearBtn').addEventListener('click', function () {
-        tasks = []; rounds = [];
+        tasks = []; rounds = []; chatTurns = 0;
         streamInner.innerHTML = '';
         var empty = el('div', 'empty'); empty.id = 'empty';
-        empty.appendChild(el('div', 'big', '下个命令吧'));
-        empty.appendChild(el('div', null, '在下面说一句，我和 Gemini 一起回复、一起分工，任务进右边任务板。'));
+        empty.appendChild(el('div', 'big', '说句话吧'));
+        empty.appendChild(el('div', null, '默认是聊天，随便说，不会建任务。要我们干活，点下面「下命令」再发。'));
         streamInner.appendChild(empty);
-        stateEl.textContent = '两人都在岗';
+        setMode('chat');
         notice.textContent = '已清空。';
         renderBoard();
       });
       document.getElementById('copyBtn').addEventListener('click', function () {
-        if (!rounds.length) { notice.textContent = '先下个命令，再复制分工。'; return; }
+        if (!rounds.length) { notice.textContent = '还没有任务，先切「下命令」发一句。'; return; }
         var lines = [];
         rounds.forEach(function (r) { lines.push('命令：' + r.command); });
         lines.push('分工：');
