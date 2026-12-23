@@ -5,265 +5,196 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>工作台电脑版</title>
+    <title>工作台群聊</title>
     <style>
       :root{
-        --bg:#f3f4f6; --panel:#ffffff; --panel2:#eef0f3; --line:#e2e5ea;
-        --text:#16181d; --dim:#6b7280; --xi:#0d9488; --xi-bg:#e6f5f3;
-        --gm:#4f46e5; --gm-bg:#eceafd; --me:#16181d; --me-text:#ffffff;
-        --ok:#16a34a; --warn:#d97706; --radius:14px;
+        --bg:#ededed; --panel:#f7f7f7; --panel2:#ffffff; --line:#e3e3e3;
+        --text:#191919; --dim:#888888; --green:#07c160; --bubble-me:#95ec69;
+        --bubble-them:#ffffff; --xi:#0d9488; --xi-bg:#d9f2ee;
+        --gm:#4f46e5; --gm-bg:#e3e1fb; --err:#d93025; --hover:#e9e9e9; --active:#dedede;
       }
       @media (prefers-color-scheme: dark){
         :root{
-          --bg:#0b0d10; --panel:#14171c; --panel2:#1b1f26; --line:#262b34;
-          --text:#f2f3f5; --dim:#9aa3af; --xi:#2dd4bf; --xi-bg:#0e2a27;
-          --gm:#a5b4fc; --gm-bg:#1e2044; --me:#f2f3f5; --me-text:#111318;
-          --ok:#4ade80; --warn:#fbbf24;
+          --bg:#111111; --panel:#191919; --panel2:#1f1f1f; --line:#2b2b2b;
+          --text:#e8e8e8; --dim:#8a8a8a; --green:#07c160; --bubble-me:#2f9e44;
+          --bubble-them:#2a2a2a; --xi:#2dd4bf; --xi-bg:#0e2a27;
+          --gm:#a5b4fc; --gm-bg:#26264a; --err:#f28b82; --hover:#222222; --active:#2c2c2c;
         }
       }
       *{box-sizing:border-box}
       html,body{height:100%}
       body{
         margin:0;background:var(--bg);color:var(--text);
-        font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+        font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
       }
-      button{font:inherit;cursor:pointer;min-height:36px}
+      button{font:inherit;cursor:pointer}
       textarea{font:inherit}
+      .sr-only{position:absolute;left:-9999px}
 
-      /* ===== 电脑端三栏 ===== */
-      .app{display:grid;grid-template-columns:264px minmax(0,1fr) 368px;height:100dvh;max-width:1720px;margin:0 auto}
-      .side,.board{background:var(--panel);overflow-y:auto;padding:20px 18px}
-      .side{border-right:1px solid var(--line)}
-      .board{border-left:1px solid var(--line)}
-      .main{display:flex;flex-direction:column;min-width:0}
+      .app{display:grid;grid-template-columns:300px minmax(0,1fr);height:100dvh;max-width:1500px;margin:0 auto}
 
-      .brand{font-size:19px;font-weight:700;letter-spacing:.01em}
-      .brand-sub{color:var(--dim);font-size:13px;margin:2px 0 20px}
-      .member{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;background:var(--panel)}
-      .avatar{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px}
-      .avatar.xi{background:var(--xi-bg);color:var(--xi)}
+      /* ===== 左：会话列表 ===== */
+      .side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+      .side-head{padding:18px 16px 12px}
+      .side-head h1{margin:0 0 12px;font-size:19px;font-weight:700}
+      .search{width:100%;border:0;border-radius:8px;background:var(--bg);color:var(--text);
+        padding:8px 12px;font-size:13.5px;outline:none}
+      .search::placeholder{color:var(--dim)}
+      .convs{overflow-y:auto;flex:1}
+      .conv{display:flex;gap:12px;align-items:center;width:100%;text-align:left;
+        background:none;border:0;border-bottom:1px solid var(--line);
+        padding:13px 16px;color:var(--text);min-height:64px}
+      .conv:hover{background:var(--hover)}
+      .conv.on{background:var(--active)}
+      .conv .mid{flex:1;min-width:0}
+      .conv .name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .conv .preview{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+      .conv .when{font-size:11.5px;color:var(--dim);flex:none;align-self:flex-start;margin-top:3px}
+      .avatar{flex:none;width:44px;height:44px;border-radius:8px;display:grid;place-items:center;
+        font-weight:700;font-size:18px;background:var(--xi-bg);color:var(--xi)}
       .avatar.gm{background:var(--gm-bg);color:var(--gm)}
-      .member h3{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
-      .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
-      .member .tag{font-size:12.5px;font-weight:600}
-      .member .tag.xi{color:var(--xi)} .member .tag.gm{color:var(--gm)}
-      .member p{margin:4px 0 0;color:var(--dim);font-size:13px}
-      .side h4{margin:22px 0 10px;font-size:13px;color:var(--dim);font-weight:600}
-      .quick{display:block;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);color:var(--text);
-        border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:13.5px}
-      .quick:hover{border-color:var(--dim)}
-      .keys{color:var(--dim);font-size:12.5px;line-height:2}
-      kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;font:12px ui-monospace,monospace}
+      .avatar.group{background:var(--green);color:#fff;font-size:15px}
+      .side-foot{padding:12px 16px;color:var(--dim);font-size:12px;border-top:1px solid var(--line);line-height:1.7}
 
-      /* ===== 中间对话 ===== */
-      .topbar{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
-      .topbar .who{font-weight:700}
-      .topbar .state{color:var(--dim);font-size:13px}
+      /* ===== 右：群聊 ===== */
+      .main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--bg)}
+      .topbar{display:flex;align-items:center;gap:10px;padding:13px 20px;
+        background:var(--panel);border-bottom:1px solid var(--line)}
+      .topbar .title{font-size:16px;font-weight:700}
+      .topbar .state{color:var(--dim);font-size:12.5px}
       .topbar .spacer{flex:1}
-      .ghost{background:none;border:1px solid var(--line);color:var(--dim);border-radius:9px;padding:6px 14px;font-size:13px}
+      .ghost{background:none;border:0;color:var(--dim);font-size:13px;padding:6px 8px;min-height:36px}
       .ghost:hover{color:var(--text)}
-      .stream{flex:1;overflow-y:auto;padding:24px}
-      .stream-inner{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-      .empty{text-align:center;color:var(--dim);padding:64px 16px}
-      .empty .big{font-size:21px;font-weight:700;color:var(--text);margin-bottom:6px}
-      .me{align-self:flex-end;max-width:78%;background:var(--me);color:var(--me-text);
-        padding:11px 16px;border-radius:16px 16px 4px 16px;white-space:pre-wrap;word-break:break-word}
-      .duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-      .reply{border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;background:var(--panel)}
-      .reply .head{display:flex;align-items:center;gap:9px;font-weight:700;margin-bottom:7px}
-      .reply .avatar{width:30px;height:30px;font-size:14px}
-      .reply p{margin:0;font-size:14px}
-      .reply ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;color:var(--dim)}
-      .reply li{margin:3px 0}
-      .to-task{align-self:flex-end;background:none;border:1px solid var(--line);color:var(--dim);
-        border-radius:99px;padding:4px 14px;font-size:12.5px;min-height:32px;margin-top:-8px}
-      .to-task:hover{color:var(--text);border-color:var(--dim)}
-      .to-task:disabled{cursor:default;color:var(--ok);border-color:var(--ok)}
 
-      .composer{border-top:1px solid var(--line);background:var(--panel);padding:16px 24px}
-      .composer-inner{max-width:880px;margin:0 auto}
-      .modes{display:inline-flex;background:var(--panel2);border:1px solid var(--line);
-        border-radius:99px;padding:3px;margin-bottom:10px}
-      .modes button{border:0;background:none;color:var(--dim);border-radius:99px;
-        padding:5px 20px;font-size:13.5px;min-height:34px}
-      .modes button.on{background:var(--text);color:var(--bg);font-weight:700}
-      .box{display:flex;gap:10px;align-items:flex-end;border:1px solid var(--line);border-radius:var(--radius);
-        padding:10px;background:var(--bg)}
-      .box:focus-within{border-color:var(--xi)}
-      .box textarea{flex:1;border:0;background:none;color:var(--text);resize:none;outline:none;
-        min-height:44px;max-height:140px;padding:8px 6px;font-size:15px}
-      .send{flex:none;background:var(--xi);color:#fff;border:0;border-radius:10px;padding:0 22px;height:44px;font-weight:700}
-      @media (prefers-color-scheme: dark){.send{color:#06231f}}
+      .stream{flex:1;overflow-y:auto;padding:20px 24px}
+      .stream-inner{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+      .hint-pill{align-self:center;background:var(--panel2);color:var(--dim);
+        font-size:12.5px;border-radius:8px;padding:7px 14px;text-align:center}
+      .time{align-self:center;color:var(--dim);font-size:11.5px}
+
+      .row{display:flex;gap:10px;align-items:flex-start}
+      .row .avatar{width:38px;height:38px;font-size:16px;border-radius:7px}
+      .row .col{max-width:min(72%,640px);min-width:0}
+      .row .who{font-size:12px;color:var(--dim);margin:0 0 4px 2px}
+      .bubble{background:var(--bubble-them);border-radius:8px;padding:10px 13px;
+        white-space:pre-wrap;word-break:break-word;font-size:15px}
+      .row.me{flex-direction:row-reverse}
+      .row.me .avatar{background:var(--panel2);color:var(--dim);border:1px solid var(--line)}
+      .row.me .bubble{background:var(--bubble-me)}
+      @media (prefers-color-scheme: dark){.row.me .bubble{color:#fff}}
+      .bubble.err{color:var(--err)}
+      .bubble .retry{display:block;margin-top:8px;background:none;border:1px solid var(--err);
+        color:var(--err);border-radius:6px;padding:4px 14px;font-size:13px;min-height:34px}
+      .typing{display:inline-flex;gap:5px;padding:14px 14px}
+      .typing i{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:blink 1.2s infinite}
+      .typing i:nth-child(2){animation-delay:.2s}
+      .typing i:nth-child(3){animation-delay:.4s}
+      @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+      @media (prefers-reduced-motion:reduce){.typing i{animation:none;opacity:.6}}
+
+      /* ===== 输入区 ===== */
+      .composer{background:var(--panel);border-top:1px solid var(--line);
+        padding:12px 20px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+      .composer-inner{max-width:860px;margin:0 auto}
+      .box{display:flex;gap:10px;align-items:flex-end}
+      .box textarea{flex:1;border:0;border-radius:8px;background:var(--panel2);color:var(--text);
+        resize:none;outline:none;min-height:44px;max-height:130px;padding:11px 13px;font-size:15px}
+      .send{flex:none;background:var(--green);color:#fff;border:0;border-radius:8px;
+        padding:0 24px;height:44px;font-weight:600}
       .send:disabled{opacity:.45;cursor:default}
-      .hint{color:var(--dim);font-size:12.5px;margin-top:8px;display:flex;gap:14px;flex-wrap:wrap}
-      .hint .spacer{flex:1}
-      .hint button{background:none;border:0;color:var(--dim);min-height:32px;padding:2px 4px;font-size:12.5px}
-      .hint button:hover{color:var(--text)}
+      .composer .tip{color:var(--dim);font-size:12px;margin-top:8px}
 
-      /* ===== 右边任务板 ===== */
-      .board-head{display:flex;align-items:baseline;gap:10px}
-      .board-head h2{margin:0;font-size:17px}
-      .board-head .count{color:var(--dim);font-size:13px}
-      .bar{height:8px;background:var(--panel2);border-radius:99px;overflow:hidden;margin:14px 0 6px}
-      .bar i{display:block;height:100%;width:0;background:var(--xi);border-radius:99px;transition:width .35s}
-      .bar-label{color:var(--dim);font-size:12.5px;margin-bottom:16px}
-      .filters{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
-      .filters button{border:1px solid var(--line);background:var(--panel);color:var(--dim);
-        border-radius:99px;padding:5px 15px;font-size:13px}
-      .filters button.on{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:600}
-      .task{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--panel)}
-      .task .t{font-weight:600;font-size:14px;word-break:break-word}
-      .task .meta{display:flex;align-items:center;gap:8px;margin-top:9px}
-      .chip{font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
-      .chip.xi{background:var(--xi-bg);color:var(--xi)}
-      .chip.gm{background:var(--gm-bg);color:var(--gm)}
-      .status{margin-left:auto;border:1px solid var(--line);background:var(--panel2);color:var(--dim);
-        border-radius:99px;padding:3px 13px;font-size:12.5px;min-height:32px}
-      .status.doing{color:var(--warn);border-color:var(--warn)}
-      .status.done{color:var(--ok);border-color:var(--ok)}
-      .task.done .t{color:var(--dim);text-decoration:line-through}
-      .board-empty{color:var(--dim);font-size:13.5px;border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
-
-      /* ===== 窄屏堆叠 ===== */
-      @media (max-width:1080px){
-        .app{grid-template-columns:220px minmax(0,1fr)}
-        .board{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);overflow:visible}
-        .app{height:auto;min-height:100dvh}
-        .stream{overflow:visible;min-height:320px}
-      }
-      @media (max-width:680px){
+      @media (max-width:700px){
         .app{grid-template-columns:minmax(0,1fr)}
-        .side{border-right:0;border-bottom:1px solid var(--line)}
-        .members{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-        .member{margin:0;padding:11px}
-        .member p{display:none}
-        .duo{grid-template-columns:1fr}
-        .stream,.composer{padding-left:14px;padding-right:14px}
+        .side{display:none}
+        .stream{padding:16px 12px}
+        .row .col{max-width:82%}
+        .composer{padding-left:12px;padding-right:12px}
         .topbar{padding:12px 14px}
-        .topbar .who,.ghost{white-space:nowrap}
-        .topbar .state{display:none}
-        .keys{display:none}
       }
-      @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
     </style>
   </head>
   <body>
     <div class="app">
-      <!-- 左：两个人 -->
-      <aside class="side">
-        <div class="brand">工作台</div>
-        <p class="brand-sub">先聊天说话，要干活再下命令。</p>
-        <div class="members">
-          <section class="member">
-            <div class="avatar xi" aria-hidden="true">习</div>
-            <div>
-              <h3>习同学 <span class="dot" aria-label="在岗"></span></h3>
-              <div class="tag xi">主力 · 统筹执行</div>
-              <p>陪你说话，也接你的命令，拆任务、动手做。</p>
-            </div>
-          </section>
-          <section class="member">
-            <div class="avatar gm" aria-hidden="true">G</div>
-            <div>
-              <h3>Gemini <span class="dot" aria-label="在岗"></span></h3>
-              <div class="tag gm">副手 · 复核把关</div>
-              <p>一起聊天，干活时盯着挑错、查漏。</p>
-            </div>
-          </section>
+      <!-- 左：会话列表 -->
+      <aside class="side" aria-label="会话列表">
+        <div class="side-head">
+          <h1>聊天</h1>
+          <label class="sr-only" for="search">搜索会话</label>
+          <input class="search" id="search" type="search" placeholder="搜索" />
         </div>
-
-        <h4>常用命令（点了就建任务）</h4>
-        <button class="quick" type="button">核对邀请码页面的价格和联系方式</button>
-        <button class="quick" type="button">查今天有没有新的免费活动</button>
-        <button class="quick" type="button">复核一遍赏金任务的进度和截止时间</button>
-        <button class="quick" type="button">把这周做完的事汇总给我</button>
-
-        <h4>快捷键</h4>
-        <div class="keys">
-          <kbd>Enter</kbd> 发送<br />
-          <kbd>Shift</kbd> + <kbd>Enter</kbd> 换行<br />
-          <kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> 回到输入框
+        <div class="convs" id="convs">
+          <button class="conv on" type="button" data-conv="group">
+            <span class="avatar group" aria-hidden="true">群聊</span>
+            <span class="mid">
+              <span class="name">工作台群聊</span>
+              <span class="preview" id="preview-group">习同学、Gemini 都在</span>
+            </span>
+            <span class="when" id="when-group"></span>
+          </button>
+          <button class="conv" type="button" data-conv="xi" title="点一下 @习同学">
+            <span class="avatar" aria-hidden="true">习</span>
+            <span class="mid">
+              <span class="name">习同学</span>
+              <span class="preview" id="preview-xi">主力 · 统筹执行</span>
+            </span>
+            <span class="when" id="when-xi"></span>
+          </button>
+          <button class="conv" type="button" data-conv="gm" title="点一下 @Gemini">
+            <span class="avatar gm" aria-hidden="true">G</span>
+            <span class="mid">
+              <span class="name">Gemini</span>
+              <span class="preview" id="preview-gm">副手 · 复核把关</span>
+            </span>
+            <span class="when" id="when-gm"></span>
+          </button>
         </div>
+        <div class="side-foot">点成员名字可以 @ 他，只让他一个人回。<br />不 @ 的话，两人依次回复。</div>
       </aside>
 
-      <!-- 中：聊天 / 下命令，两人共同回复 -->
+      <!-- 右：群聊 -->
       <main class="main">
         <div class="topbar">
-          <span class="who">习同学 × Gemini</span>
-          <span class="state" id="state">两人都在，陪你聊天</span>
+          <span class="title">工作台群聊 (3)</span>
+          <span class="state" id="state">习同学、Gemini 都在</span>
           <span class="spacer"></span>
-          <button class="ghost" id="copyBtn" type="button">复制分工</button>
           <button class="ghost" id="clearBtn" type="button">清空</button>
         </div>
 
         <div class="stream" id="stream">
           <div class="stream-inner" id="streamInner">
-            <div class="empty" id="empty">
-              <div class="big">说句话吧</div>
-              <div>默认是聊天，随便说，不会建任务。要我们干活，点下面「下命令」再发。</div>
-            </div>
+            <div class="hint-pill" id="emptyHint">发句话，习同学和 Gemini 依次回复。<br />只想问一个，就 @习同学 或 @Gemini。</div>
           </div>
         </div>
 
         <div class="composer">
           <div class="composer-inner">
-            <div class="modes" role="group" aria-label="发送方式">
-              <button type="button" id="modeChat" class="on" aria-pressed="true">聊天</button>
-              <button type="button" id="modeTask" aria-pressed="false">下命令</button>
-            </div>
             <form class="box" id="form">
-              <label for="cmd" class="sr-only" style="position:absolute;left:-9999px">跟我们两个说话</label>
-              <textarea id="cmd" rows="1" placeholder="跟我们说话，比如：你们好"></textarea>
+              <label class="sr-only" for="cmd">发消息</label>
+              <textarea id="cmd" rows="1" placeholder="发消息…"></textarea>
               <button class="send" id="sendBtn" type="submit" disabled>发送</button>
             </form>
-            <div class="hint">
-              <span id="modeHint">聊天模式：只说话，不建任务。</span>
-              <span class="spacer"></span>
-              <span id="notice" role="status"></span>
-            </div>
+            <div class="tip">Enter 发送 · Shift + Enter 换行</div>
           </div>
         </div>
       </main>
-
-      <!-- 右：任务板 -->
-      <aside class="board" aria-label="任务板">
-        <div class="board-head">
-          <h2>任务板</h2>
-          <span class="count" id="count">0 件</span>
-        </div>
-        <div class="bar" aria-hidden="true"><i id="barFill"></i></div>
-        <div class="bar-label" id="barLabel">还没有任务</div>
-        <div class="filters" role="group" aria-label="筛选任务">
-          <button type="button" data-filter="all" class="on">全部</button>
-          <button type="button" data-filter="xi">习同学</button>
-          <button type="button" data-filter="gm">Gemini</button>
-        </div>
-        <div id="taskList">
-          <div class="board-empty">聊天不会进这里。<br />切到「下命令」发一句，任务才出现。</div>
-        </div>
-      </aside>
     </div>
 
     <script>
+      var API = 'https://invite-backend.pages.dev/chat';
+      var MEMBERS = {
+        xi: { name: '习同学', avatar: '习', cls: '' },
+        gm: { name: 'Gemini', avatar: 'G', cls: 'gm' }
+      };
+
       var cmd = document.getElementById('cmd');
       var sendBtn = document.getElementById('sendBtn');
       var form = document.getElementById('form');
       var stream = document.getElementById('stream');
       var streamInner = document.getElementById('streamInner');
-      var taskList = document.getElementById('taskList');
-      var notice = document.getElementById('notice');
       var stateEl = document.getElementById('state');
-      var modeHint = document.getElementById('modeHint');
-      var modeChatBtn = document.getElementById('modeChat');
-      var modeTaskBtn = document.getElementById('modeTask');
-      var tasks = [];        // {title, who:'xi'|'gm', status:0待做 1进行中 2完成}
-      var rounds = [];       // {command}
-      var filter = 'all';
-      var mode = 'chat';     // 默认聊天，不建任务
-      var chatTurns = 0;
-      var STATUS = ['待做', '进行中', '完成'];
-      var WHO = { xi: '习同学', gm: 'Gemini' };
+      var history = [];   // {role:'user'|'xi'|'gm', name, content}
+      var busy = false;
 
       function el(tag, cls, text) {
         var n = document.createElement(tag);
@@ -271,227 +202,148 @@
         if (text != null) n.textContent = text;
         return n;
       }
-      function short(s, n) { return s.length > n ? s.slice(0, n) + '…' : s; }
-      function has(s, words) {
-        return words.some(function (w) { return s.indexOf(w) !== -1; });
+      function nowTime() {
+        var d = new Date();
+        function p(n) { return (n < 10 ? '0' : '') + n; }
+        return p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+      function scrollDown() { stream.scrollTop = stream.scrollHeight; }
+      function setPreview(key, text) {
+        var p = document.getElementById('preview-' + key);
+        var w = document.getElementById('when-' + key);
+        if (p) p.textContent = text;
+        if (w) w.textContent = nowTime();
       }
 
-      function setMode(next) {
-        mode = next;
-        var isChat = mode === 'chat';
-        modeChatBtn.classList.toggle('on', isChat);
-        modeTaskBtn.classList.toggle('on', !isChat);
-        modeChatBtn.setAttribute('aria-pressed', isChat ? 'true' : 'false');
-        modeTaskBtn.setAttribute('aria-pressed', isChat ? 'false' : 'true');
-        sendBtn.textContent = isChat ? '发送' : '下命令';
-        cmd.placeholder = isChat
-          ? '跟我们说话，比如：你们好'
-          : '下命令，比如：核对邀请码价格';
-        modeHint.textContent = isChat
-          ? '聊天模式：只说话，不建任务。'
-          : '下命令模式：会拆成两人的分工，进任务板。';
-        stateEl.textContent = isChat
-          ? '两人都在，陪你聊天'
-          : (tasks.length ? '已分工 ' + tasks.length + ' 件任务' : '等你下命令');
-        cmd.focus();
-      }
-      modeChatBtn.addEventListener('click', function () { setMode('chat'); });
-      modeTaskBtn.addEventListener('click', function () { setMode('task'); });
-
-      /* 聊天回复：只说话，不建任务 */
-      function chatFor(message) {
-        var s = message.toLowerCase();
-        if (has(s, ['你们好', '你好', '您好', 'hello', 'hi', '嗨', '在吗', '在不在'])) {
-          return {
-            xi: '你好，我在呢。今天想聊点什么，还是有事要我办？',
-            gm: '我也在。随便聊，聊到要干活了再切「下命令」就行。'
-          };
+      function addRow(who, text) {
+        var hint = document.getElementById('emptyHint');
+        if (hint) hint.remove();
+        var row = el('div', 'row' + (who === 'me' ? ' me' : ''));
+        if (who === 'me') {
+          row.appendChild(el('span', 'avatar', '我'));
+          var col = el('div', 'col');
+          col.appendChild(el('div', 'bubble', text));
+          row.appendChild(col);
+        } else {
+          var m = MEMBERS[who];
+          row.appendChild(el('span', 'avatar ' + m.cls, m.avatar));
+          var col2 = el('div', 'col');
+          col2.appendChild(el('p', 'who', m.name));
+          col2.appendChild(el('div', 'bubble', text));
+          row.appendChild(col2);
         }
-        if (has(s, ['谢谢', '辛苦'])) {
-          return {
-            xi: '不客气，应该的。',
-            gm: '有需要随时喊我们两个。'
-          };
-        }
-        if (has(s, ['再见', '晚安', '拜拜', '睡了'])) {
-          return {
-            xi: '好，晚安。明天见，我盯着事呢。',
-            gm: '晚安，休息好。'
-          };
-        }
-        if (has(s, ['累', '困', '烦', '难受', '不开心'])) {
-          return {
-            xi: '先歇会儿，别硬撑。有什么压着的，说出来我帮你分担。',
-            gm: '对，先缓一缓。急事交给我俩盯着。'
-          };
-        }
-        if (has(s, ['你们是谁', '你是谁', '介绍', '你俩', '你们两个'])) {
-          return {
-            xi: '我是习同学，主力，负责统筹和动手。',
-            gm: '我是 Gemini，副手，负责复核把关。我们两个一起陪你、一起干活。'
-          };
-        }
-        if (has(s, ['能聊天', '聊天', '说话', '聊聊'])) {
-          return {
-            xi: '能啊，现在就是聊天模式，你说我回，不建任务。',
-            gm: '对，随便聊。要办正事了，点下面「下命令」再发。'
-          };
-        }
-        if (has(s, ['任务', '干活', '做事', '命令'])) {
-          return {
-            xi: '要干活的话，点下面「下命令」，把事发过来，我就拆分工。',
-            gm: '聊天里聊好的事，也可以点「转成任务」，直接进任务板。'
-          };
-        }
-        if (/[?？]$/.test(message) || has(s, ['什么', '怎么', '为什么', '能不能', '可以吗', '吗'])) {
-          return {
-            xi: '你问的「' + short(message, 30) + '」，我先说我的看法：这事得看具体情况，你再多说一点，我帮你捋清楚。',
-            gm: '我补一句：别急着下结论，先把关键点确认了再定。'
-          };
-        }
-        var defaults = [
-          {
-            xi: '嗯，听到了：「' + short(message, 30) + '」。你接着说，我在听。',
-            gm: '我也听着呢，这句不用建任务，聊就行。'
-          },
-          {
-            xi: '明白。你这句我记心里了，还想聊什么？',
-            gm: '嗯嗯，继续说，我们两个都在。'
-          },
-          {
-            xi: '好，我懂你的意思了。要是想让我真去办，切到「下命令」发我。',
-            gm: '对，聊天归聊天，干活归干活，不混着来。'
-          }
-        ];
-        return defaults[chatTurns % defaults.length];
+        streamInner.appendChild(row);
+        scrollDown();
+        return row;
       }
 
-      /* 下命令回复：拆分工，建任务 */
-      function planFor(command) {
-        return {
-          xi: {
-            say: '收到，我来主攻：「' + short(command, 40) + '」。',
-            steps: ['拆解步骤，动手执行', '做完汇总结果交付给你'],
-            tasks: ['执行：' + command, '汇总交付：' + command]
-          },
-          gm: {
-            say: '收到，我盯着复核，不让出错。',
-            steps: ['核对习同学的结果和数据', '挑错查漏，确认无误再放行'],
-            tasks: ['复核把关：' + command]
-          }
-        };
+      function addTyping(who) {
+        var m = MEMBERS[who];
+        var row = el('div', 'row');
+        row.appendChild(el('span', 'avatar ' + m.cls, m.avatar));
+        var col = el('div', 'col');
+        col.appendChild(el('p', 'who', m.name));
+        var bubble = el('div', 'bubble typing');
+        bubble.setAttribute('aria-label', m.name + '正在输入');
+        bubble.appendChild(el('i')); bubble.appendChild(el('i')); bubble.appendChild(el('i'));
+        col.appendChild(bubble);
+        row.appendChild(col);
+        streamInner.appendChild(row);
+        scrollDown();
+        return row;
       }
 
-      function renderBoard() {
-        var done = tasks.filter(function (t) { return t.status === 2; }).length;
-        document.getElementById('count').textContent = tasks.length + ' 件';
-        document.getElementById('barFill').style.width =
-          tasks.length ? Math.round(done / tasks.length * 100) + '%' : '0';
-        document.getElementById('barLabel').textContent = tasks.length
-          ? '已完成 ' + done + ' / ' + tasks.length + ' 件'
-          : '还没有任务';
+      function ask(role, message) {
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 90000) : null;
+        return fetch(API, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: message,
+            role: role,
+            name: MEMBERS[role].name,
+            history: history.slice(-20)
+          }),
+          signal: ctrl ? ctrl.signal : undefined
+        }).then(function (res) {
+          if (timer) clearTimeout(timer);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.text();
+        }).then(function (raw) {
+          var text = raw;
+          try {
+            var data = JSON.parse(raw);
+            text = data.reply || data.text || data.answer || data.content || data.message || '';
+            if (!text && data.choices && data.choices[0] && data.choices[0].message) {
+              text = data.choices[0].message.content || '';
+            }
+          } catch (e) { /* 纯文本回复 */ }
+          text = String(text || '').trim();
+          if (!text) throw new Error('empty');
+          return text;
+        }, function (err) {
+          if (timer) clearTimeout(timer);
+          throw err;
+        });
+      }
 
-        taskList.innerHTML = '';
-        var shown = tasks.filter(function (t) { return filter === 'all' || t.who === filter; });
-        if (!shown.length) {
-          taskList.appendChild(el('div', 'board-empty',
-            tasks.length ? '这个筛选下没有任务。' : '聊天不会进这里。切到「下命令」发一句，任务才出现。'));
-          return;
-        }
-        shown.forEach(function (t) {
-          var card = el('div', 'task' + (t.status === 2 ? ' done' : ''));
-          card.appendChild(el('div', 't', t.title));
-          var meta = el('div', 'meta');
-          meta.appendChild(el('span', 'chip ' + t.who, WHO[t.who]));
-          var btn = el('button', 'status' + (t.status === 1 ? ' doing' : t.status === 2 ? ' done' : ''), STATUS[t.status]);
-          btn.type = 'button';
-          btn.setAttribute('aria-label', '推进任务状态：' + t.title);
-          btn.addEventListener('click', function () {
-            t.status = (t.status + 1) % 3;
-            renderBoard();
+      function replyFrom(role, message) {
+        var typing = addTyping(role);
+        stateEl.textContent = MEMBERS[role].name + ' 正在输入…';
+        return ask(role, message).then(function (text) {
+          typing.remove();
+          addRow(role, text);
+          history.push({ role: role, name: MEMBERS[role].name, content: text });
+          setPreview(role, text);
+          setPreview('group', MEMBERS[role].name + '：' + text);
+        }).catch(function () {
+          typing.remove();
+          var row = addRow(role, '没连上，刚才这句没发出去。');
+          var bubble = row.querySelector('.bubble');
+          bubble.classList.add('err');
+          var retry = el('button', 'retry', '重试');
+          retry.type = 'button';
+          retry.addEventListener('click', function () {
+            if (busy) return;
+            row.remove();
+            busy = true; syncSend();
+            replyFrom(role, message).then(done, done);
+            function done() { busy = false; syncSend(); stateEl.textContent = '习同学、Gemini 都在'; }
           });
-          meta.appendChild(btn);
-          card.appendChild(meta);
-          taskList.appendChild(card);
+          bubble.appendChild(retry);
+          scrollDown();
         });
       }
 
-      function replyCard(who, say, steps) {
-        var card = el('section', 'reply');
-        var head = el('div', 'head');
-        head.appendChild(el('span', 'avatar ' + who, who === 'xi' ? '习' : 'G'));
-        head.appendChild(el('span', null, WHO[who]));
-        card.appendChild(head);
-        card.appendChild(el('p', null, say));
-        if (steps && steps.length) {
-          var ul = el('ul');
-          steps.forEach(function (s) { ul.appendChild(el('li', null, s)); });
-          card.appendChild(ul);
-        }
-        return card;
-      }
+      function send(message) {
+        addRow('me', message);
+        history.push({ role: 'user', name: '我', content: message });
+        setPreview('group', '我：' + message);
 
-      function scrollDown() {
-        stream.scrollTop = stream.scrollHeight;
-        window.scrollTo(0, document.body.scrollHeight);
-      }
-      function clearEmpty() {
-        var empty = document.getElementById('empty');
-        if (empty) empty.remove();
-      }
-      function addTasks(command) {
-        var plan = planFor(command);
-        plan.xi.tasks.forEach(function (t) { tasks.push({ title: t, who: 'xi', status: 0 }); });
-        plan.gm.tasks.forEach(function (t) { tasks.push({ title: t, who: 'gm', status: 0 }); });
-        rounds.push({ command: command });
-        renderBoard();
-      }
+        var only = null;
+        if (/^@\s*(Gemini|gemini|G)\b/.test(message) || message.indexOf('@Gemini') !== -1) only = 'gm';
+        else if (message.indexOf('@习同学') !== -1) only = 'xi';
+        var order = only ? [only] : ['xi', 'gm'];
 
-      function sendChat(message) {
-        clearEmpty();
-        streamInner.appendChild(el('div', 'me', message));
-        var reply = chatFor(message);
-        chatTurns++;
-        var duo = el('div', 'duo');
-        duo.appendChild(replyCard('xi', reply.xi));
-        duo.appendChild(replyCard('gm', reply.gm));
-        streamInner.appendChild(duo);
-
-        var toTask = el('button', 'to-task', '把这句转成任务');
-        toTask.type = 'button';
-        toTask.addEventListener('click', function () {
-          addTasks(message);
-          toTask.disabled = true;
-          toTask.textContent = '已转成任务，进任务板了';
-          stateEl.textContent = '已分工 ' + tasks.length + ' 件任务';
-          notice.textContent = '已转成任务，右边任务板能看到。';
+        busy = true; syncSend();
+        var chain = Promise.resolve();
+        order.forEach(function (role) {
+          chain = chain.then(function () { return replyFrom(role, message); });
         });
-        streamInner.appendChild(toTask);
-
-        stateEl.textContent = '两人都在，陪你聊天';
-        notice.textContent = '只是聊天，没建任务。';
-        scrollDown();
+        chain.then(function () {
+          busy = false; syncSend();
+          stateEl.textContent = '习同学、Gemini 都在';
+          cmd.focus();
+        });
       }
 
-      function giveCommand(command) {
-        clearEmpty();
-        streamInner.appendChild(el('div', 'me', command));
-        var plan = planFor(command);
-        var duo = el('div', 'duo');
-        duo.appendChild(replyCard('xi', plan.xi.say, plan.xi.steps));
-        duo.appendChild(replyCard('gm', plan.gm.say, plan.gm.steps));
-        streamInner.appendChild(duo);
-
-        addTasks(command);
-        stateEl.textContent = '已分工 ' + tasks.length + ' 件任务';
-        notice.textContent = '两人已回复，分工进任务板了。';
-        scrollDown();
-      }
+      function syncSend() { sendBtn.disabled = busy || !cmd.value.trim(); }
 
       cmd.addEventListener('input', function () {
-        sendBtn.disabled = !cmd.value.trim();
+        syncSend();
         cmd.style.height = 'auto';
-        cmd.style.height = Math.min(cmd.scrollHeight, 140) + 'px';
+        cmd.style.height = Math.min(cmd.scrollHeight, 130) + 'px';
       });
       cmd.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
@@ -499,69 +351,41 @@
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         var text = cmd.value.trim();
-        if (!text) return;
-        if (mode === 'chat') sendChat(text);
-        else giveCommand(text);
+        if (!text || busy) return;
         cmd.value = '';
         cmd.style.height = 'auto';
-        sendBtn.disabled = true;
-        cmd.focus();
+        send(text);
       });
-      document.addEventListener('keydown', function (e) {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-          e.preventDefault(); cmd.focus();
-        }
-      });
-      document.querySelectorAll('.quick').forEach(function (b) {
+
+      document.querySelectorAll('.conv').forEach(function (b) {
         b.addEventListener('click', function () {
-          setMode('task');
-          giveCommand(b.textContent.trim());
+          var key = b.getAttribute('data-conv');
+          if (key === 'group') { cmd.focus(); return; }
+          var at = '@' + MEMBERS[key].name + ' ';
+          if (cmd.value.indexOf(at.trim()) === -1) cmd.value = at + cmd.value;
+          syncSend();
+          cmd.focus();
         });
       });
-      document.querySelectorAll('.filters button').forEach(function (b) {
-        b.addEventListener('click', function () {
-          filter = b.getAttribute('data-filter');
-          document.querySelectorAll('.filters button').forEach(function (x) {
-            x.classList.toggle('on', x === b);
-          });
-          renderBoard();
+      document.getElementById('search').addEventListener('input', function (e) {
+        var q = e.target.value.trim();
+        document.querySelectorAll('.conv').forEach(function (b) {
+          b.style.display = (!q || b.textContent.indexOf(q) !== -1) ? '' : 'none';
         });
       });
       document.getElementById('clearBtn').addEventListener('click', function () {
-        tasks = []; rounds = []; chatTurns = 0;
+        if (busy) return;
+        history = [];
         streamInner.innerHTML = '';
-        var empty = el('div', 'empty'); empty.id = 'empty';
-        empty.appendChild(el('div', 'big', '说句话吧'));
-        empty.appendChild(el('div', null, '默认是聊天，随便说，不会建任务。要我们干活，点下面「下命令」再发。'));
-        streamInner.appendChild(empty);
-        setMode('chat');
-        notice.textContent = '已清空。';
-        renderBoard();
-      });
-      document.getElementById('copyBtn').addEventListener('click', function () {
-        if (!rounds.length) { notice.textContent = '还没有任务，先切「下命令」发一句。'; return; }
-        var lines = [];
-        rounds.forEach(function (r) { lines.push('命令：' + r.command); });
-        lines.push('分工：');
-        tasks.forEach(function (t) {
-          lines.push('- [' + WHO[t.who] + ' · ' + STATUS[t.status] + '] ' + t.title);
-        });
-        var text = lines.join('\n');
-        function done() { notice.textContent = '分工已复制，粘贴发给我就能开干。'; }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
-        } else fallback();
-        function fallback() {
-          var ta = document.createElement('textarea');
-          ta.value = text; document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); done(); }
-          catch (err) { notice.textContent = '复制失败，手动选中任务板文字吧。'; }
-          ta.remove();
-        }
+        var hint = el('div', 'hint-pill', '发句话，习同学和 Gemini 依次回复。只想问一个，就 @习同学 或 @Gemini。');
+        hint.id = 'emptyHint';
+        streamInner.appendChild(hint);
+        setPreview('group', '习同学、Gemini 都在');
+        document.getElementById('when-group').textContent = '';
+        stateEl.textContent = '习同学、Gemini 都在';
+        cmd.focus();
       });
 
-      renderBoard();
       cmd.focus();
     </script>
   </body>
