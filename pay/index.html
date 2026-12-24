@@ -11,11 +11,11 @@
 <p>付款倒计时 <span id="timer">5:00</span></p>
 <button onclick="paid()">我已付款</button></div>
 <div id="done"><h2>已提交</h2><p>请求已发出，自动进入队列，站主逐个处理。</p><p>售后QQ 1404226534</p></div>
-<script>let t,sec=300,pkg='';
+<script>const qs=new URLSearchParams(location.search);let t,sec=300,pkg='';
 function order(name,price){pkg=name;document.getElementById('shop').style.display='none';document.getElementById('pay').style.display='block';
 document.getElementById('title').textContent=name;document.getElementById('amt').textContent=price;sec=300;
 t=setInterval(()=>{sec--;document.getElementById('timer').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
 if(sec<=0){clearInterval(t);alert('订单超时，请重新下单');location.reload();}},1000);}
 async function paid(){clearInterval(t);try{let r=await fetch('https://invite-backend.pages.dev/order',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:qs.get('code')||'',pkg:qs.get('pkg')||pkg,method:'微信支付',kou:'已付款'})});let d=await r.json();if(!d.ok)alert('提交失败:'+JSON.stringify(d))}catch(e){alert('提交失败:'+e)}document.getElementById('pay').style.display='none';document.getElementById('done').style.display='block';
 }
-</script></body></html>
+if(qs.get('pkg')){let m=qs.get('pkg').match(/([\d.]+)元 · (.+)/);if(m)order(m[2],m[1]);}</script></body></html>
