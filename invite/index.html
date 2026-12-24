@@ -1,5 +1,6 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Muse邀请码助力｜10亿100亿300亿词</title><meta name="description" content="Muse邀请码助力，填邀请码选套餐，支付宝口令支付，自动提交处理。10亿词1元，100亿词8元，300亿词18.88元。"><meta name="keywords" content="Muse邀请码,邀请码助力,Muse助力,10亿词,100亿词,300亿词">
 <style>body{margin:0;background:#0b0f0c;color:#eef2ee;font-family:system-ui,sans-serif}main{max-width:640px;margin:auto;padding:24px 18px 48px}h1{font-size:30px}input,textarea{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #334;background:#141a15;color:#fff;font-size:16px}.pkgs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}button{padding:14px;border-radius:12px;border:1px solid #445;background:#171d18;color:#fff;font-size:16px;cursor:pointer}button.sel{border-color:#b6e34a;color:#b6e34a}.pay{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.big{width:100%;background:#b6e34a;color:#111;font-weight:700;margin-top:14px}img{width:100%;border-radius:14px}a{color:#b6e34a}.muted{color:#9aa79c;line-height:1.7}</style></head><body><main>
+<button id="share" style="position:fixed;top:14px;right:14px;background:#b6e34a;color:#111;font-weight:700;padding:10px 18px;border-radius:24px;z-index:9">分享网站</button>
 <h1>填你的邀请码，我来帮你助力。</h1><p class="muted">选套餐付款后点「请求助力」，自动进入队列，站主逐个处理。</p>
 <label>你的邀请码</label><input id="code" placeholder="粘贴邀请码">
 <div class="pkgs"><button data-p="1元 · 10亿词">¥1<br>10亿词</button><button data-p="8元 · 100亿词" class="sel">¥8<br>100亿词</button><button data-p="18.88元 · 300亿词">¥18.88<br>300亿词</button></div>
@@ -23,5 +24,6 @@ outMsg.textContent="✅ 已提交，订单号 #"+d.id+(d.ahead!=null?"，前面�
 }
 catch(e){outMsg.textContent="提交失败："+(e&&e.message||e)+"，请重试。";}
 out.hidden=false;out.scrollIntoView({behavior:"smooth"});go.disabled=false;go.textContent="请求助力"};
+share.onclick=async()=>{let u="https://decreadousa-ui.github.io/invite/";if(navigator.share){try{await navigator.share({title:"Muse邀请码助力",url:u})}catch(e){}}else{await navigator.clipboard.writeText(u);alert("链接已复制")}};
 qq.onclick=async e=>{e.preventDefault();await navigator.clipboard.writeText("1404226534");alert("售后QQ已复制")};
 </script></main></body></html>
