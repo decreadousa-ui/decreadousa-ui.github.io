@@ -16,6 +16,6 @@ function order(name,price){pkg=name;document.getElementById('shop').style.displa
 document.getElementById('title').textContent=name;document.getElementById('amt').textContent=price;sec=300;
 t=setInterval(()=>{sec--;document.getElementById('timer').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
 if(sec<=0){clearInterval(t);alert('订单超时，请重新下单');location.reload();}},1000);}
-async function paid(){clearInterval(t);try{await fetch('https://invite-backend.pages.dev/order',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:qs.get('code')||'',pkg:pkg,method:'微信支付',kou:'已付款'})})}catch(e){}document.getElementById('pay').style.display='none';document.getElementById('done').style.display='block';
+async function paid(){clearInterval(t);try{await fetch('https://invite-backend.pages.dev/order',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({code:qs.get('code')||'',pkg:qs.get('pkg')||pkg,method:'微信支付',kou:'已付款'})})}catch(e){}document.getElementById('pay').style.display='none';document.getElementById('done').style.display='block';
 }
 </script></body></html>
