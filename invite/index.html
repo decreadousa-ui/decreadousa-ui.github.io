@@ -15,7 +15,7 @@ document.querySelectorAll(".pkgs button").forEach(b=>b.onclick=()=>{document.que
 ali.onclick=()=>{method="支付宝口令";ali.classList.add("sel");wx.classList.remove("sel");aliBox.hidden=false};
 wx.onclick=()=>{method="微信支付";wx.classList.add("sel");ali.classList.remove("sel");aliBox.hidden=true};
 const ENDPOINT="https://invite-backend.pages.dev"; // 部署后换成 https://xxx.workers.dev
-go.onclick=async()=>{if(!code.value.trim())return alert("填邀请码");if(method==="微信支付"){location.href="../pay/?pkg="+encodeURIComponent(pkg)+"&code="+encodeURIComponent(code.value.trim());return;}if(method==="支付宝口令"&&!kou.value.trim())return alert("填支付宝口令");
+go.onclick=async()=>{if(!code.value.trim())return alert("填邀请码");if(method==="微信支付"){location.href="../pay/?v=7&pkg="+encodeURIComponent(pkg)+"&code="+encodeURIComponent(code.value.trim());return;}if(method==="支付宝口令"&&!kou.value.trim())return alert("填支付宝口令");
 go.disabled=true;go.textContent="提交中…";
 
 try{let d;for(let i=0;i<5;i++){try{const r=await fetch(ENDPOINT+"/order",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:code.value.trim(),pkg,method,kou:kou.value.trim()})});d=await r.json();if(d.ok)break}catch(e){if(i==4)throw e;await new Promise(r=>setTimeout(r,1500))}}if(!d||!d.ok)throw 0;
