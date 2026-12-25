@@ -10,7 +10,7 @@
 
 <h2>加入交流</h2>
 <div class="grid">
-<div class="card"><strong>QQ群</strong><br><span class="muted">群号筹备中，先加站主QQ，进群后第一时间通知：</span><br><a href="#" id="qq">QQ：1404226534</a>（点复制）</div>
+<div class="card"><strong>QQ群</strong><br><span class="muted">邀请码互助、技术交流，进群一起聊：</span><br><a href="#" id="qqgroup">QQ群：1132923361</a>（点复制群号）</div>
 <div class="card"><strong>TG频道</strong><br><span class="muted">频道筹备中，先联系站主TG，频道开通后同步通知：</span><br><a href="https://t.me/ainnn9">TG：@ainnn9</a></div>
 </div>
 <p class="muted">群里/频道里交流：邀请码互助、Muse使用技巧、新功能消息。请勿在群里发送账号密码和验证码。</p>
@@ -38,5 +38,6 @@ outMsg.textContent="✅ 已提交，站主已收到。处理进度可加QQ或TG�
 out.hidden=false;out.scrollIntoView({behavior:"smooth"});go.disabled=false;go.textContent="免费请求助力"};
 share.onclick=async()=>{let u="https://decreadousa-ui.github.io/invite/";if(navigator.share){try{await navigator.share({title:"Muse邀请码助力",url:u})}catch(e){}}else{await navigator.clipboard.writeText(u);alert("链接已复制")}};
 const copyQQ=async e=>{e.preventDefault();await navigator.clipboard.writeText("1404226534");alert("QQ已复制")};
-qq.onclick=copyQQ;qq2.onclick=copyQQ;
+qq2.onclick=copyQQ;
+qqgroup.onclick=async e=>{e.preventDefault();await navigator.clipboard.writeText("1132923361");alert("QQ群号已复制")};
 </script></main></body></html>
