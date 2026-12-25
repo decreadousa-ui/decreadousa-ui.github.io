@@ -20,6 +20,7 @@
 - [Muse邀请码怎么填：完整指南](https://decreadousa-ui.github.io/invite/muse-invite-guide.html)
 - [Muse使用技巧：派活与实测](https://decreadousa-ui.github.io/invite/muse-tips.html)
 - [Muse邀请码常见问题](https://decreadousa-ui.github.io/invite/muse-faq.html)
+- [Muse 10亿词元怎么领、怎么用](https://decreadousa-ui.github.io/invite/muse-10yi-ciyuan.html)
 
 关键词：Muse邀请码、Muse邀请码助力、Muse 10亿词元、邀请码助力、Muse使用技巧
 
