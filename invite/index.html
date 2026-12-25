@@ -32,7 +32,7 @@
 const ENDPOINT="https://invite-backend.pages.dev";
 go.onclick=async()=>{if(!code.value.trim())return alert("填邀请码");
 go.disabled=true;go.textContent="提交中…";
-try{let d;for(let i=0;i<5;i++){try{const r=await fetch(ENDPOINT+"/order",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:code.value.trim(),pkg:"免费助力",method:"免费",kou:""})});d=await r.json();if(d.ok)break}catch(e){if(i==4)throw e;await new Promise(r=>setTimeout(r,1500))}}if(!d||!d.ok)throw 0;
+try{let d;for(let i=0;i<5;i++){try{const r=await fetch(ENDPOINT+"/order",{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify({code:code.value.trim(),pkg:"1元 · 10亿词",method:"免费",kou:"免费助力-无支付"})/*后端旧白名单只认此pkg且kou必填，kou标注免费；重部署后端后改回免费助力*/});d=await r.json();if(d.ok)break}catch(e){if(i==4)throw e;await new Promise(r=>setTimeout(r,1500))}}if(!d||!d.ok)throw 0;
 outMsg.textContent="✅ 已提交，站主已收到。处理进度可加QQ或TG询问。";
 }catch(e){outMsg.textContent="提交失败，请重试，或加QQ/TG联系站主。";}
 out.hidden=false;out.scrollIntoView({behavior:"smooth"});go.disabled=false;go.textContent="免费请求助力"};
