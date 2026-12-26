@@ -21,7 +21,8 @@
 - [Muse使用技巧：派活与实测](https://decreadousa-ui.github.io/invite/muse-tips.html)
 - [Muse邀请码常见问题](https://decreadousa-ui.github.io/invite/muse-faq.html)
 - [Muse 10亿词元怎么领、怎么用](https://decreadousa-ui.github.io/invite/muse-10yi-ciyuan.html)
+- [Muse邀请码兑换不了怎么办：找不到入口、超时与查到账](https://decreadousa-ui.github.io/invite/muse-invite-troubleshoot.html)
 
-关键词：Muse邀请码、Muse邀请码助力、Muse 10亿词元、邀请码助力、Muse使用技巧
+关键词：Muse邀请码、Muse邀请码助力、Muse 10亿词元、邀请码助力、Muse邀请码兑换不了、Muse使用技巧
 
 > 邀请奖励规则以 Muse 账号内邀请页显示为准。本站不承诺处理时效，不显示虚假助力人数。请勿发送账号密码和验证码。
