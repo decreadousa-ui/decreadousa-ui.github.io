@@ -9,6 +9,9 @@ Muse邀请码助力与兑换攻略 10亿词元怎么领 48小时兑换 兑换不
 - 48小时 https://decreadousa-ui.github.io/invite/muse-48-hours.html
 - 失效 https://decreadousa-ui.github.io/invite/muse-invite-expired.html
 - 排障 https://decreadousa-ui.github.io/invite/muse-invite-troubleshoot.html
+- 价格 https://decreadousa-ui.github.io/invite/muse-invite-price.html
+- 靠谱吗 https://decreadousa-ui.github.io/invite/muse-invite-safe.html
+- 次数上限 https://decreadousa-ui.github.io/invite/muse-invite-limit.html
 - 售后QQ 1404226534 TG @ainnn9
 
 诚信服务 自身技术 还你一份惊喜 感谢您的信任
