@@ -12,6 +12,9 @@ Muse邀请码助力与兑换攻略 10亿词元怎么领 48小时兑换 兑换不
 - 价格 https://decreadousa-ui.github.io/invite/muse-invite-price.html
 - 靠谱吗 https://decreadousa-ui.github.io/invite/muse-invite-safe.html
 - 次数上限 https://decreadousa-ui.github.io/invite/muse-invite-limit.html
+- 拉满300亿 https://decreadousa-ui.github.io/invite/muse-invite-300yi.html
+- 没到账 https://decreadousa-ui.github.io/invite/muse-invite-not-arrived.html
+- 要不要密码 https://decreadousa-ui.github.io/invite/muse-invite-no-password.html
 - 售后QQ 1404226534 TG @ainnn9
 
 诚信服务 自身技术 还你一份惊喜 感谢您的信任
