@@ -4,7 +4,7 @@ Muse邀请码助力与兑换攻略 10亿词元怎么领 48小时兑换 兑换不
 
 网站 https://decreadousa-ui.github.io/invite/
 
-- 套餐 1元10亿 5.88元10亿成品号 8元100亿 18.88元300亿 支付宝口令红包
+- 套餐 1元10亿 5.88元10亿成品号 8元100亿 18.88元300亿 29.88元30亿成品号加拉满 支付宝口令红包
 - 攻略 https://decreadousa-ui.github.io/invite/muse-invite-guide.html
 - 48小时 https://decreadousa-ui.github.io/invite/muse-48-hours.html
 - 失效 https://decreadousa-ui.github.io/invite/muse-invite-expired.html
